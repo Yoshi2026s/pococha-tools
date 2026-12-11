@@ -314,6 +314,26 @@
           "caption": "必要コインの集計"
         }
       ]
+    },
+    {
+      "id": "tagmaker",
+      "icon": "🏷️",
+      "name": "ポコタグメーカー",
+      "description": "キーワードから配信タグ・連発コメの候補を絵文字つきで自動生成",
+      "category": "配信・応援",
+      "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
+      "public": true,
+      "thumbnail": "assets/thumbnails/tagmaker.webp",
+      "previews": [
+        {
+          "src": "assets/thumbnails/tagmaker-01.webp",
+          "caption": "キーワード入力"
+        },
+        {
+          "src": "assets/thumbnails/tagmaker-02.webp",
+          "caption": "候補を1件ずつコピー"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # ポコツール広場
 
-Yoshi2026sのPococha関連ツール6件をまとめた、スマートフォン対応のリンク集です。
+Yoshi2026sのPococha関連ツール7件をまとめた、スマートフォン対応のリンク集です。
 
 公開先（Pages設定後）: https://yoshi2026s.github.io/pococha-tools/
 
@@ -39,6 +39,7 @@ SHA照合で同時編集の上書きを拒否します。保存が失敗した�
 - 🎮 ポコチャクエスト: https://yoshi2026s.github.io/toplivermichi-kyushu/
 - 🚃 ポコチャ電鉄: https://yoshi2026s.github.io/pococha-dentetsu/
 - 📒 ポコログ: https://yoshi2026s.github.io/pocolog/
+- 🏷️ ポコタグメーカー: https://yoshi2026s.github.io/pococha-tools/tag-maker/ （このリポジトリの tag-maker/ に同梱）
 
 動作確認ではGitHub Pagesの4件はHTTP 200を確認。ChatGPTサイトの2件は自動HTTP取得で403のため、指定URLを採用しました。リンク先の可用性は各サービスによります。
 

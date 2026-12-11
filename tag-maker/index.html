@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="キーワードを入れるだけで、配信タグや連発コメントの候補を絵文字つきで自動生成。1件ずつコピーできます。">
+<meta name="theme-color" content="#fff9f3">
+<title>ポコタグメーカー | Yoshi2026s</title>
+<link rel="icon" href="../assets/icons/yoshi-tools-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/yoshi-tools-apple-180.png">
+<style>
+:root{color-scheme:light;--ink:#302837;--muted:#625969;--pink:#ad2d65;--pink-soft:#fbe9f0;--line:#e6dcd7;--paper:#fff9f3;--white:#fff;--ok:#1f7a4d;font-size:16px}
+*{box-sizing:border-box}
+body{margin:0;padding:0 env(safe-area-inset-right) calc(96px + env(safe-area-inset-bottom)) env(safe-area-inset-left);background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a,input,select,textarea,label{touch-action:manipulation;-webkit-tap-highlight-color:#ad2d6520}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{width:min(760px,calc(100% - 32px));margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:18px}
+.brand-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--pink);color:#fff;font-size:22px}
+.brand small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.back{display:flex;align-items:center;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:24px;font-size:13px;color:var(--muted);text-decoration:none;background:var(--white)}
+h1{font-size:24px;margin:12px 0 4px}
+.lead{margin:0 0 16px;color:var(--muted);font-size:14px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-weight:700;font-size:15px}
+.hint{display:block;font-size:12px;color:var(--muted);font-weight:400}
+textarea{width:100%;min-height:76px;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdfb;font-size:16px;resize:vertical}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts label{font-size:13px;font-weight:700;display:block}
+select{width:100%;min-height:48px;margin-top:4px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:#fffdfb;font-size:16px}
+.check{display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px;font-weight:700}
+.check input{width:24px;height:24px;accent-color:var(--pink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--pink);background:var(--white);color:var(--pink);font-weight:700;font-size:15px}
+.btn.primary{background:var(--pink);color:#fff;flex:1 1 200px}
+.btn.ghost{border-color:var(--line);color:var(--muted)}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.count{font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px;margin:8px 0 0}
+ol{list-style:none;margin:10px 0 0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f1e8e3}
+li:first-child{border-top:0}
+.tag{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fffdfb;font-size:16px;word-break:break-all}
+.tag .no{flex:0 0 auto;font-size:11px;color:var(--muted);min-width:22px}
+.tag .cat{flex:0 0 auto;font-size:10px;color:var(--pink);background:var(--pink-soft);border-radius:8px;padding:1px 6px;margin-left:auto}
+li.done .tag{background:#f3faf6;border-color:#bfe3cf}
+li.done .tag::after{content:"✓";color:var(--ok);font-weight:800;margin-left:6px}
+.icon-btn{flex:0 0 48px;width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--white);color:var(--muted);font-size:18px}
+.sticky{position:fixed;left:0;right:0;bottom:0;padding:10px calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:#fff9f3ee;border-top:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.sticky .inner{display:flex;gap:10px;width:min(760px,100%);margin-inline:auto}
+.sticky .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#302837;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1}
+footer{color:var(--muted);font-size:12px;padding:8px 0 24px}
+footer p{margin:4px 0}
+@media (max-width:380px){.opts{grid-template-columns:1fr}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">🏷️</span><span>ポコタグメーカー<small>by Yoshi2026s</small></span></a>
+  <a class="back" href="../">ツール広場へ</a>
+</header>
+<main>
+<h1>タグ候補を自動でつくる</h1>
+<p class="lead">キーワードを入れて「つくる」を押すと、配信タグや連発コメントの候補を絵文字つきで作ります。1件ずつタップでコピーできます。</p>
+
+<section class="card" aria-labelledby="in-h">
+  <h2 id="in-h">キーワード（1行に1つ）</h2>
+  <div class="field"><label for="k-name">名前・愛称<span class="hint">例：ゆめ、ゆめちゃん</span></label><textarea id="k-name" data-cat="name" rows="2" enterkeyhint="enter"></textarea></div>
+  <div class="field"><label for="k-like">好きなもの・推し<span class="hint">例：猫、ゲーム、好きなグループ名</span></label><textarea id="k-like" data-cat="like" rows="3"></textarea></div>
+  <div class="field"><label for="k-title">肩書き・経歴<span class="hint">例：元アイドル、歌い手</span></label><textarea id="k-title" data-cat="title" rows="2"></textarea></div>
+  <div class="field"><label for="k-plan">企画<span class="hint">例：ルーレット企画、歌リクエスト</span></label><textarea id="k-plan" data-cat="plan" rows="2"></textarea></div>
+  <div class="field"><label for="k-want">来てほしい人<span class="hint">例：初見さん、カメラマン</span></label><textarea id="k-want" data-cat="want" rows="2"></textarea></div>
+  <div class="field"><label for="k-ng">入れたくない言葉<span class="hint">この言葉を含む候補は出しません</span></label><textarea id="k-ng" rows="2"></textarea></div>
+</section>
+
+<section class="card" aria-labelledby="op-h">
+  <h2 id="op-h">つくり方</h2>
+  <div class="opts">
+    <div><label for="o-count">候補の数</label><select id="o-count"><option value="20">20個</option><option value="50" selected>50個</option><option value="100">100個</option><option value="999">できるだけ多く</option></select></div>
+    <div><label for="o-emoji">絵文字</label><select id="o-emoji"><option value="2" selected>2つ</option><option value="1">1つ</option><option value="0">なし</option></select></div>
+    <div><label for="o-max">最大の文字数</label><select id="o-max"><option value="0" selected>制限なし</option><option value="15">15文字まで</option><option value="20">20文字まで</option><option value="25">25文字まで</option></select></div>
+    <div><label class="check"><input type="checkbox" id="o-hash"> 先頭に「#」</label></div>
+  </div>
+  <div class="btns">
+    <button type="button" class="btn primary" id="make">つくる</button>
+    <button type="button" class="btn" id="again">別パターン</button>
+    <button type="button" class="btn ghost" id="sample">例を入れる</button>
+    <button type="button" class="btn ghost" id="clear">入力を消す</button>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="out-h">
+  <div class="result-head"><h2 id="out-h">候補</h2><span class="count" id="count" aria-live="polite"></span></div>
+  <p class="empty" id="empty">キーワードを入れて「つくる」を押してください。</p>
+  <ol id="list"></ol>
+</section>
+</main>
+<footer>
+  <p>コピーした候補には ✓ が付きます。× で候補から外せます。</p>
+  <p>Pocochaに登録できる文字数や絵文字の扱いは、アプリの表示で確かめてください。</p>
+  <p>© Yoshi2026s · ポコタグメーカー · Pococha非公式のファン制作ツール</p>
+  <p>最終更新：2026/12/11</p>
+</footer>
+</div>
+<div class="sticky"><div class="inner">
+  <button type="button" class="btn primary" id="make2">つくる</button>
+  <button type="button" class="btn" id="copyall">全部コピー</button>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+'use strict';
+const KEY = 'pocoTagMaker.v1';
+const CATS = {
+  name:  {label:'名前', emoji:'🎀', tpl:['{k}','{k}配信中','{k}推し集合','{k}担いらっしゃい','{k}に会いに来てね','今日も{k}に会いに来て','{k}推しさん集まれ','{k}沼へようこそ','{k}ファン募集中','{k}と仲良くなろ','{k}の部屋へようこそ','{k}推し隊']},
+  like:  {label:'好き', emoji:'💖', tpl:['{k}好き集合','{k}推し','{k}好きと繋がりたい','{k}好きと語りたい','{k}好きさんいらっしゃい','{k}話しよ','{k}好き大歓迎','{k}沼','{k}推しさん集まれ']},
+  title: {label:'経歴', emoji:'✨', tpl:['{k}','{k}配信中','{k}とおしゃべり','{k}に会いに来て','{k}とお話し','{k}の裏話','{k}あるある']},
+  plan:  {label:'企画', emoji:'🎲', tpl:['{k}','{k}開催中','{k}やってます','{k}参加者募集','{k}で勝負','随時{k}']},
+  want:  {label:'募集', emoji:'📣', tpl:['{k}大募集','{k}募集中','{k}さん集まれ','{k}さんとお話し','{k}さんいらっしゃい','{k}大歓迎']}
+};
+const STRIP = {
+  like: /(好き集合|好きさん集まれ|好きと繋がりたい|大好き|好き|推し|集合)$/,
+  want: /(大募集|募集中|募集|大歓迎|歓迎|さん)$/,
+  plan: /(開催中|やってます)$/,
+  name: /(配信中|推し)$/,
+  title: /(配信中)$/
+};
+const DICT = [
+  [/グラ|撮影|モデル|写真/,'📸'],[/地下|アイドル|ドル|歌|ボカロ|カラオケ/,'🎤'],[/カメラ/,'📷'],[/ルーレット/,'🎡'],
+  [/ジョーカー|トランプ|カード/,'🃏'],[/ジャニ|スター|星/,'🌟'],[/グローグー|ヨーダ|緑/,'💚'],[/ウォーズ|マンダロリアン|宇宙/,'🌌'],
+  [/猫|ねこ|ネコ/,'🐱'],[/犬|いぬ|イヌ/,'🐶'],[/うさ|ウサ/,'🐰'],[/ゲーム/,'🎮'],[/音楽|ギター|ピアノ|バンド/,'🎶'],[/ダンス|踊/,'💃'],
+  [/アニメ|漫画|マンガ/,'📺'],[/麻雀/,'🀄'],[/競馬|馬/,'🏇'],[/酒|ビール|ワイン|飲み/,'🍻'],[/ラーメン/,'🍜'],[/カフェ|コーヒー/,'☕'],
+  [/スイーツ|ケーキ|甘/,'🍰'],[/雪|冬/,'❄️'],[/夜|寝/,'🌙'],[/朝/,'☀️'],[/オジサマ|紳士|大人/,'🎩'],[/初見/,'🔰'],[/リクエスト|リク/,'💌'],
+  [/旅|旅行/,'✈️'],[/料理|ごはん/,'🍳'],[/筋トレ|スポーツ|野球|サッカー/,'💪'],[/花|桜/,'🌸'],[/占い/,'🔮'],[/推し活/,'🫶']
+];
+const MOOD = [
+  [/集合|集まれ/,'🙌'],[/繋がりたい|仲良く/,'🤝'],[/話|おしゃべり|語り|裏話/,'💬'],[/いらっしゃい|ようこそ/,'💕'],[/歓迎/,'🎉'],
+  [/募集/,'📣'],[/配信中/,'📡'],[/沼/,'🫧'],[/推し/,'🫶'],[/会いに/,'🥺'],[/勝負|開催/,'🔥'],[/あるある/,'😂']
+];
+const SPARE = ['✨','💗','💞','🌸','💫','🎀','💕'];
+const $ = id => document.getElementById(id);
+const areas = [...document.querySelectorAll('textarea[data-cat]')];
+const ng = $('k-ng');
+let seed = Date.now() % 100000, items = [], done = new Set();
+
+function rng(s){ return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }; }
+function shuffle(a, r){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function lines(t){ return [...new Set(t.split(/[\n、,，]/).map(s => s.trim().replace(/^#+/, '')).filter(Boolean))]; }
+function len(s){ try { return [...new Intl.Segmenter('ja', {granularity:'grapheme'}).segment(s)].length; } catch(e) { return [...s].length; } }
+function core(cat, w){ const re = STRIP[cat]; let c = w; if (re) { const s = c.replace(re, ''); if (s.length >= 1) c = s; } if (cat === 'plan') c = c.replace(/^随時/, '') || c; return c; }
+function emojis(cat, k, text, n, r){
+  if (!n) return '';
+  const out = [];
+  const hit = DICT.find(([re]) => re.test(k));
+  out.push(hit ? hit[1] : CATS[cat].emoji);
+  if (n > 1) {
+    const m = MOOD.find(([re]) => re.test(text.replace(k, '')));
+    let e2 = m ? m[1] : SPARE[Math.floor(r() * SPARE.length)];
+    if (e2 === out[0]) e2 = SPARE.find(x => x !== out[0]);
+    out.push(e2);
+  }
+  return out.join('');
+}
+function generate(){
+  const r = rng(seed);
+  const n = +$('o-emoji').value, max = +$('o-max').value, want = +$('o-count').value, hash = $('o-hash').checked;
+  const ngs = lines(ng.value);
+  const pools = [];
+  for (const ta of areas) {
+    const cat = ta.dataset.cat;
+    for (const w of lines(ta.value)) {
+      const k = core(cat, w);
+      const texts = shuffle(CATS[cat].tpl.map(t => t.replace('{k}', k)), r);
+      if (w !== k && !texts.includes(w)) texts.unshift(w);
+      pools.push(texts.map(t => ({cat, k, t})));
+    }
+  }
+  const seen = new Set(), res = [];
+  let round = 0, added = true;
+  while (added && res.length < want) {
+    added = false;
+    for (const p of shuffle(pools.slice(), r)) {
+      const it = p[round];
+      if (!it) continue;
+      added = true;
+      if (seen.has(it.t) || ngs.some(x => it.t.includes(x))) continue;
+      const tag = (hash ? '#' : '') + it.t + emojis(it.cat, it.k, it.t, n, r);
+      if (max && len(tag) > max) continue;
+      seen.add(it.t);
+      res.push({cat: it.cat, text: tag});
+      if (res.length >= want) break;
+    }
+    round++;
+  }
+  items = res; done = new Set();
+  render(); save();
+  if (!res.length) toast(pools.length ? '条件に合う候補がありません' : 'キーワードを入れてください');
+}
+function render(){
+  const list = $('list');
+  list.textContent = '';
+  items.forEach((it, i) => {
+    const li = document.createElement('li');
+    if (done.has(it.text)) li.className = 'done';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tag';
+    b.setAttribute('aria-label', `${it.text} をコピー`);
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = i + 1;
+    const tx = document.createElement('span'); tx.textContent = it.text;
+    const c = document.createElement('span'); c.className = 'cat'; c.textContent = CATS[it.cat].label;
+    b.append(no, tx, c);
+    b.addEventListener('click', () => copy(it.text).then(ok => { if (ok) { done.add(it.text); li.className = 'done'; toast('コピーしました'); } }));
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'icon-btn'; x.textContent = '×';
+    x.setAttribute('aria-label', `${it.text} を外す`);
+    x.addEventListener('click', () => { items = items.filter(o => o !== it); render(); });
+    li.append(b, x);
+    list.append(li);
+  });
+  $('empty').hidden = items.length > 0;
+  $('count').textContent = items.length ? `${items.length}個（コピー済み ${items.filter(o => done.has(o.text)).length}）` : '';
+}
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); return true; } catch(e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '-1000px';
+  document.body.append(ta); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch(e) {}
+  ta.remove();
+  if (!ok) toast('コピーできませんでした。長押しで選んでください');
+  return ok;
+}
+let tt;
+function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 1600); }
+function save(){
+  const d = {ng: ng.value, o: {count: $('o-count').value, emoji: $('o-emoji').value, max: $('o-max').value, hash: $('o-hash').checked}, k: {}};
+  areas.forEach(a => d.k[a.dataset.cat] = a.value);
+  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch(e) {}
+}
+function load(){
+  let d; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e) {}
+  if (!d) return;
+  areas.forEach(a => { if (typeof d.k?.[a.dataset.cat] === 'string') a.value = d.k[a.dataset.cat]; });
+  if (typeof d.ng === 'string') ng.value = d.ng;
+  const o = d.o || {};
+  for (const [id, v] of [['o-count', o.count], ['o-emoji', o.emoji], ['o-max', o.max]]) if (v && [...$(id).options].some(x => x.value === v)) $(id).value = v;
+  $('o-hash').checked = !!o.hash;
+}
+$('make').addEventListener('click', generate);
+$('make2').addEventListener('click', () => { generate(); if (items.length) $('out-h').scrollIntoView({block: 'start'}); });
+$('again').addEventListener('click', () => { seed = (seed * 7 + 13) % 100000; generate(); });
+$('copyall').addEventListener('click', () => {
+  if (!items.length) { toast('先に「つくる」を押してください'); return; }
+  copy(items.map(o => o.text).join('\n')).then(ok => ok && toast(`${items.length}個を1行ずつコピーしました`));
+});
+$('sample').addEventListener('click', () => {
+  const s = {name: 'ゆめ', like: '猫\nゲーム', title: '歌い手', plan: 'ルーレット企画', want: '初見さん'};
+  areas.forEach(a => a.value = s[a.dataset.cat] || '');
+  generate();
+});
+$('clear').addEventListener('click', () => { if (!confirm('入力したキーワードを消しますか？')) return; areas.forEach(a => a.value = ''); ng.value = ''; items = []; render(); save(); });
+document.addEventListener('input', save);
+document.addEventListener('change', save);
+load(); render();
+})();
+</script>
+</body>
+</html>
