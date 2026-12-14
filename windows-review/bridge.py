@@ -1,5 +1,6 @@
 """Windows review worker for Yoshi2026s/pococha-tools. No checkout of PR code."""
 import argparse
+import base64
 import datetime as dt
 import json
 import os
@@ -56,11 +57,68 @@ def run(*args, data=None, cwd=ROOT, timeout=120, agent=False):
     return result.stdout
 
 
-def api(path, method="GET", body=None):
+CONTROL_BRANCH = "review-control"
+CONTROL_PATH = "contents/review-control.json"
+
+
+class Paused(Exception):
+    """Temporary pause. Keep completed work eligible for resumption."""
+
+
+def github(path, method="GET", body=None):
     args = ["gh", "api", "--method", method, f"repos/{REPO}/{path}"]
     if body is not None:
         args.extend(["--input", "-"])
     return json.loads(run(*args, data=json.dumps(body) if body is not None else None))
+
+
+def local_pause():
+    return any((ROOT / flag).exists() for flag in ("STOP", "PAUSE"))
+
+
+def read_control():
+    item = github(CONTROL_PATH + "?ref=" + CONTROL_BRANCH)
+    check(item["type"] == "file" and item["encoding"] == "base64"
+          and re.fullmatch("[0-9a-f]{40}", item["sha"]), "制御ファイルの形式が不正です")
+    raw = base64.b64decode("".join(item["content"].split()), validate=True)
+    check(len(raw) <= 512, "制御ファイルが大きすぎます")
+    value = json.loads(raw)
+    check(isinstance(value, dict) and set(value) == {"id", "mode", "received"}
+          and re.fullmatch("[0-9a-f]{32}", value["id"])
+          and value["mode"] in ("start", "stop")
+          and (type(value["received"]) is bool or value["received"] is None),
+          "制御ファイルの内容が不正です")
+    return item["sha"], value
+
+
+def control():
+    if local_pause():
+        raise Paused("PC で停止中")
+    try:
+        sha, value = read_control()
+        if value["received"] is False:
+            # Compare-and-swap: a later request wins even while acknowledging.
+            value["received"] = True
+            data = (json.dumps(value, separators=(",", ":")) + "\n").encode()
+            github(CONTROL_PATH, "PUT", dict(branch=CONTROL_BRANCH, sha=sha,
+                   message="Acknowledge review worker request",
+                   content=base64.b64encode(data).decode("ascii")))
+            _, latest = read_control()
+            if latest != value:
+                raise Paused("指示が更新されました")
+    except Paused:
+        raise
+    except Exception as exc:
+        raise Paused(f"指示を確認できないため待機 ({type(exc).__name__})") from exc
+    if local_pause() or value["mode"] == "stop":
+        raise Paused("自動連携を停止中")
+    return value["id"]
+
+
+def api(path, method="GET", body=None):
+    if method != "GET":
+        control()
+    return github(path, method, body)
 
 
 def git(*args):
@@ -97,8 +155,7 @@ def fresh(p, write=False):
           and all(q[k]["sha"] == p[k]["sha"] for k in ("base", "head"))
           and q["title"] == p["title"] and q["body"] == p["body"], "PR が変化しました")
     if write:
-        check(not held(q) and not held(p) and not q.get("auto_merge")
-              and not (ROOT / "PAUSE").exists(), "保留中です")
+        check(not held(q) and not held(p) and not q.get("auto_merge"), "保留中です")
     return q
 
 
@@ -107,7 +164,6 @@ def notify(p, who, verdict):
     check(who in AGENTS and verdict in VERDICTS, "投稿の形式が不正です")
     body = f"担当：{AGENTS[who]}\n判定：{VERDICTS[verdict]}\n対象 SHA：`{p['head']['sha']}`"
     fresh(p)
-    check(not (ROOT / "PAUSE").exists(), "一時停止")
     api(f"issues/{p['number']}/comments", "POST", {"body": body})
 
 
@@ -167,6 +223,7 @@ def prompt(ctx, review=None):
 
 
 def answer(who, ctx, review=None):
+    control()
     result = ask(who, prompt(ctx, review))
     check(result.get("sha") == ctx["head"] and isinstance(result.get("reason"), str)
           and result["reason"].strip(), "SHA または理由が不正です")
@@ -287,7 +344,7 @@ def save(path, value):
 def automated(ctx):
     # Review sensitive changes but never let the worker change its own controls.
     for path in ctx["paths"]:
-        if path in {"windows-review/"+f for f in ("bridge.py","test_bridge.py","START.cmd","STOP.cmd","README.md")}:
+        if path in {"windows-review/"+f for f in ("bridge.py","test_bridge.py","START.cmd","STOP.cmd","CHECK.cmd","README.md")}:
             # Only the exact installer the owner has already chosen may pass.
             bundled = Path(__file__).resolve().parent / Path(path).name
             if bundled.is_file() and bundled.read_bytes().replace(b"\r\n", b"\n") == git("show", ctx["head"]+":"+path):
@@ -363,13 +420,17 @@ def process(p):
                 log(prefix+" squash マージ完了 "+merged["sha"])
                 save(path, state)
                 return
-            check(rounds < 2, "2往復が完了。Yoshi の判断待ち")
             fresh(p, write=True)
-            rounds += 1
-            save(countfile, rounds)
-            reply = answer(implementer, ctx, review)
-            state.setdefault("exchange", []).append({"review":review, "reply":reply})
-            save(path, state)
+            if "pending_reply" not in state:
+                check(rounds < 2, "2往復が完了。Yoshi の判断待ち")
+                reply = answer(implementer, ctx, review)
+                rounds += 1
+                save(countfile, rounds)
+                state.setdefault("exchange", []).append({"review":review, "reply":reply})
+                state["pending_reply"] = reply
+                save(path, state)
+            reply = state["pending_reply"]
+            control()
             changes = replacements(ctx, reply["edits"])
             if changes:
                 smoke(head, changes)
@@ -379,9 +440,12 @@ def process(p):
                 log(prefix+" 修正を反映。次の巡回で再レビュー")
                 return
             ctx["exchange"] = state["exchange"]
+            state.pop("pending_reply")
             state.pop("review")
             state.pop("posted")
             save(path, state)
+    except Paused:
+        raise
     except Exception as exc:
         state["done"] = "stopped"
         state["error"] = str(exc)[:1200]
@@ -405,11 +469,11 @@ def check_pages():
 
 
 def scan(dry=False):
-    if (ROOT / "PAUSE").exists() and not dry:
-        return
+    if not dry:
+        control()
     for p in api("pulls?state=open&base=main&per_page=100"):
-        if not dry and (ROOT / "PAUSE").exists():
-            break
+        if not dry:
+            control()
         if not eligible(p):
             continue
         if dry:
@@ -428,6 +492,12 @@ def scan(dry=False):
         check_pages()
 
 
+def setup_stage(code):
+    if os.name == "nt":
+        (ROOT / "setup-stage.txt").write_text(code + "\n", encoding="ascii")
+        log("セットアップ " + code)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--watch", action="store_true")
@@ -437,24 +507,52 @@ def main():
     lock = (ROOT / "lock").open("a+b")
     if os.name == "nt":
         import msvcrt
-        lock.seek(0)
-        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        deadline = time.monotonic() + 960
+        while True:
+            lock.seek(0)
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if args.once or args.watch or not local_pause() or time.monotonic() >= deadline:
+                    raise
+                print("Waiting for the previous worker to stop...", flush=True)
+                time.sleep(5)
     if not (args.watch or args.once):
         if os.name == "nt":
+            setup_stage("P07")
             check(run("gh","api","user","--jq",".login").strip().decode().lower()==OWNER.lower(), "GitHub ログイン名が異なります")
+            setup_stage("P08")
             run("codex","login","status")
+            setup_stage("P09")
             run("claude","auth","status")
+            setup_stage("P10")
+        _, command = read_control()
+        log("GitHub の指示 " + command["mode"])
         scan(dry=True)
         return
     log("監視を開始しました")
+    previous = None
+    next_scan = 0
     while not (ROOT / "STOP").exists():
         try:
-            scan()
+            request = control()
+            if request != previous or time.monotonic() >= next_scan:
+                if request != previous:
+                    log("自動連携を開始・再開しました")
+                previous = request
+                scan()
+                next_scan = time.monotonic() + 300
+        except Paused as exc:
+            if previous != str(exc):
+                log(str(exc))
+            previous = str(exc)
         except Exception as exc:
             log("巡回エラー "+str(exc)[:500])
-        if not args.watch or (ROOT / "STOP").exists():
+            next_scan = time.monotonic() + 300
+        if not args.watch:
             return
-        for _ in range(60):
+        for _ in range(6):
             if (ROOT / "STOP").exists():
                 return
             time.sleep(5)
