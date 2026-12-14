@@ -12,14 +12,25 @@ let zoomIndex = 0;
 let returnFocus = null;
 let tools = [];
 const delivery = 'https://yoshi1012-play.freefreelife2000.chatgpt.site';
+// Enable once the gateway accepts anonymous status reads.
+const deliveryEnabled = false;
+const catalogIds = new Map([['challenge','answers'], ['library','comments-library']]);
+const catalogUrl = 'https://pococha-comment-access.freefreelife2000.chatgpt.site/api/catalog';
 let requestNumber = 0;
-async function readVisibility() {
+async function readVisibility(url) {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), 5000);
   try {
-    const response = await fetch(delivery + '/status', {cache:'no-store', credentials:'omit', redirect:'error', signal:timeout.signal});
+    const response = await fetch(url, {cache:'no-store', credentials:'omit', redirect:'error', signal:timeout.signal});
     if (!response.ok) return null;
     const result = await response.json();
+    if (url === catalogUrl) {
+      const flags = new Map();
+      for (const item of result.tools) {
+        if (typeof item.enabled === 'boolean') flags.set(item.id, item.enabled);
+      }
+      return flags;
+    }
     return Array.isArray(result.visible) ? new Set(result.visible) : null;
   } catch { return null; }
   finally { clearTimeout(timer); }
@@ -249,17 +260,21 @@ async function load() {
   document.querySelector('#count').textContent = '';
   document.querySelector('#retry').hidden = true;
   const current = ++requestNumber;
-  const visibility = readVisibility();
+  const visibility = Promise.all([deliveryEnabled ? readVisibility(delivery + '/status') : null, readVisibility(catalogUrl)]);
   status.textContent = 'ツールを読み込んでいます…';
   try {
     const response = await fetch(`tools.json?t=${Date.now()}`, {cache:'no-store'});
     if (!response.ok) throw new Error();
     const data = await response.json();
     if (!Array.isArray(data.tools)) throw new Error();
-    const visible = await visibility;
+    const [visible, catalog] = await visibility;
     if (current !== requestNumber) return;
     tools = data.tools.map(tool => {
-      if (!tool.ownerOnly) return tool;
+      if (catalogIds.has(tool.id)) {
+        const enabled = catalog?.get(catalogIds.get(tool.id));
+        return {...tool, public:enabled === true, ownerOnly:enabled === false, unknown:enabled == null};
+      }
+      if (!tool.ownerOnly || !deliveryEnabled) return tool;
       if (!visible || !visible.has(tool.id) || !/^[a-z]+$/.test(tool.id)) {
         return {...tool, public:false, unknown:!visible};
       }

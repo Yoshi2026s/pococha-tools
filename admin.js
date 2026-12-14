@@ -30,7 +30,7 @@ async function read() {
 function render() {
   const list = document.querySelector('#admin-list'); list.replaceChildren();
   for (const tool of snapshot.data.tools) {
-    if (tool.ownerOnly) continue;
+    if (tool.ownerOnly || ['challenge','library'].includes(tool.id)) continue;
     const row = document.createElement('div'); row.className = 'admin-row';
     const label = document.createElement('div');
     const title = document.createElement('h3'); title.textContent = `${tool.icon} ${tool.name}`;
@@ -61,7 +61,7 @@ function render() {
 }
 async function setListing(id, value) {
   if (busy || !token || !snapshot) return;
-  if (!snapshot.data.tools.some(t => t.id === id && !t.ownerOnly && t.public !== value)) return;
+  if (!snapshot.data.tools.some(t => t.id === id && !t.ownerOnly && !['challenge','library'].includes(t.id) && t.public !== value)) return;
   if (!value && !confirm('まず一覧のリンクを止めます。直接URLはまだ開けます。続けますか？')) return;
   busy = true; document.querySelectorAll('#dashboard button').forEach(b => b.disabled = true);
   const original = snapshot;
