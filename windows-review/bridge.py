@@ -344,7 +344,7 @@ def save(path, value):
 def automated(ctx):
     # Review sensitive changes but never let the worker change its own controls.
     for path in ctx["paths"]:
-        if path in {"windows-review/"+f for f in ("bridge.py","test_bridge.py","START.cmd","STOP.cmd","README.md")}:
+        if path in {"windows-review/"+f for f in ("bridge.py","test_bridge.py","START.cmd","STOP.cmd","CHECK.cmd","README.md")}:
             # Only the exact installer the owner has already chosen may pass.
             bundled = Path(__file__).resolve().parent / Path(path).name
             if bundled.is_file() and bundled.read_bytes().replace(b"\r\n", b"\n") == git("show", ctx["head"]+":"+path):
@@ -492,6 +492,12 @@ def scan(dry=False):
         check_pages()
 
 
+def setup_stage(code):
+    if os.name == "nt":
+        (ROOT / "setup-stage.txt").write_text(code + "\n", encoding="ascii")
+        log("セットアップ " + code)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--watch", action="store_true")
@@ -514,9 +520,13 @@ def main():
                 time.sleep(5)
     if not (args.watch or args.once):
         if os.name == "nt":
+            setup_stage("P07")
             check(run("gh","api","user","--jq",".login").strip().decode().lower()==OWNER.lower(), "GitHub ログイン名が異なります")
+            setup_stage("P08")
             run("codex","login","status")
+            setup_stage("P09")
             run("claude","auth","status")
+            setup_stage("P10")
         _, command = read_control()
         log("GitHub の指示 " + command["mode"])
         scan(dry=True)

@@ -18,6 +18,25 @@ GitHub に書き込める Codex のチャットで依頼できます。別の会
 
 指示は公開リポジトリの専用ブランチ `review-control` に保存します。書き込み権限を持つ人は操作できます。Issue、コメント、PR の文章から開始・停止はできません。確認を有効にした場合、PC は指示ごとに受信を一度だけ記録します。これはその時点での受信記録で、現在の電源やプロセスの稼働は保証しません。オフライン中に複数回指示した場合は最新の指示を使います。
 
+## ログが見つからないとき
+
+ZIP を「すべて展開」し、展開先の `windows-review` にある **CHECK.cmd** をダブルクリックしてください。インストール前や旧版でも実行できます。PC 内の有無を表示するだけで、ログの中身・ユーザー名・認証情報は表示しません。AI や自動連携は起動しません。
+
+- `NOT FOUND` はその端末からコマンドを見つけられなかったことを表します。Python は `py` と `python` のどちらかが使えれば十分です。
+- `Worker : missing` は設置先に本体がない状態です。`chat control` ならチャット対応版が置かれています。
+- `Startup : True` は自動起動の登録です。`Worker processes` は監視プロセスの候補数です。指示の受信は別途確認します。
+- 新版の START.cmd を実行した場合は、最後に到達した段階を `P01` ～ `P14` で示します。旧版にはこの番号がありません。
+
+| 番号 | 確認・処理していた項目 |
+| --- | --- |
+| P01 ～ P04 | 順に、展開と必須コマンド、Python、Playwright、模擬テスト |
+| P05 ～ P06 | 旧版の停止確認、起動準備と使用中のファイルの待機 |
+| P07 ～ P09 | 順に、GitHub、Codex、Claude Code のログイン確認 |
+| P10 | GitHub の指示ファイルと PR の読み取り・画面確認 |
+| P11 ～ P14 | 順に、起動の意思確認、ファイル配置、自動起動の登録、起動要求の完了 |
+
+P14 でも PC 側の受信が確認できない場合は CHECK.cmd の結果を確認してください。チャットに送るのは診断結果だけで十分です。
+
 ## 初回設定
 
 1. Windows に [Git](https://git-scm.com/downloads/win)、[GitHub CLI](https://cli.github.com/)、[Python 3.10 以上](https://www.python.org/downloads/windows/)、Microsoft Edge、[Claude Code CLI](https://code.claude.com/docs/en/quickstart)、[Codex CLI](https://developers.openai.com/codex/cli/) を用意します。WSL 内だけのインストールは対象外です。
