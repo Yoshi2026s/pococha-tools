@@ -11,6 +11,30 @@ let viewer = null;
 let zoomIndex = 0;
 let returnFocus = null;
 let tools = [];
+const delivery = 'https://yoshi1012-play.freefreelife2000.chatgpt.site';
+// Enable once the gateway accepts anonymous status reads.
+const deliveryEnabled = false;
+const catalogIds = new Map([['challenge','answers'], ['library','comments-library']]);
+const catalogUrl = 'https://pococha-comment-access.freefreelife2000.chatgpt.site/api/catalog';
+let requestNumber = 0;
+async function readVisibility(url) {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 5000);
+  try {
+    const response = await fetch(url, {cache:'no-store', credentials:'omit', redirect:'error', signal:timeout.signal});
+    if (!response.ok) return null;
+    const result = await response.json();
+    if (url === catalogUrl) {
+      const flags = new Map();
+      for (const item of result.tools) {
+        if (typeof item.enabled === 'boolean') flags.set(item.id, item.enabled);
+      }
+      return flags;
+    }
+    return Array.isArray(result.visible) ? new Set(result.visible) : null;
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
 let category = 'すべて';
 const galleryObservers = [];
 // The sticky bar can grow with the device width or enlarged text.
@@ -221,7 +245,7 @@ function render() {
       title.textContent = tool.name;
       const notice = document.createElement('span');
       notice.className = 'card-bottom private-notice';
-      notice.textContent = tool.ownerOnly === true ? '現在非公開' : 'リンク停止中';
+      notice.textContent = tool.unknown ? '配信状態を確認できません' : tool.ownerOnly === true ? '現在非公開' : 'リンク停止中';
       footer.append(notice);
     }
     content.append(top, desc);
@@ -235,14 +259,30 @@ async function load() {
   tools = []; grid.replaceChildren(); updateJump();
   document.querySelector('#count').textContent = '';
   document.querySelector('#retry').hidden = true;
+  const current = ++requestNumber;
+  const visibility = Promise.all([deliveryEnabled ? readVisibility(delivery + '/status') : null, readVisibility(catalogUrl)]);
   status.textContent = 'ツールを読み込んでいます…';
   try {
     const response = await fetch(`tools.json?t=${Date.now()}`, {cache:'no-store'});
     if (!response.ok) throw new Error();
     const data = await response.json();
     if (!Array.isArray(data.tools)) throw new Error();
-    tools = data.tools; updateJump(); render();
+    const [visible, catalog] = await visibility;
+    if (current !== requestNumber) return;
+    tools = data.tools.map(tool => {
+      if (catalogIds.has(tool.id)) {
+        const enabled = catalog?.get(catalogIds.get(tool.id));
+        return {...tool, public:enabled === true, ownerOnly:enabled === false, unknown:enabled == null};
+      }
+      if (!tool.ownerOnly || !deliveryEnabled) return tool;
+      if (!visible || !visible.has(tool.id) || !/^[a-z]+$/.test(tool.id)) {
+        return {...tool, public:false, unknown:!visible};
+      }
+      return {...tool, public:true, ownerOnly:false, url:delivery + '/' + tool.id + '/'};
+    });
+    updateJump(); render();
   } catch {
+    if (current !== requestNumber) return;
     status.textContent = 'ツール一覧を読み込めませんでした。通信を確認して、もう一度お試しください。';
     document.querySelector('#retry').hidden = false;
   }
