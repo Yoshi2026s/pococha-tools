@@ -1,6 +1,6 @@
-# ポコツール広場
+# 自作ツール置き場
 
-Yoshi2026sのPococha関連ツール7件をまとめた、スマートフォン対応のリンク集です。
+Yoshi1012が管理するツールとゲーム12件をまとめた、スマートフォン対応のリンク集です。
 
 公開先: https://yoshi2026s.github.io/pococha-tools/
 
@@ -16,7 +16,7 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 
 ## 一般公開・非公開の切り替え
 
-管理画面でYoshi2026sのFine-grained personal access tokenを入力し、「管理者として認証」を押します。各ツールの「一般公開 / 非公開」ボタンを押すと、tools.jsonがGitHub Contents APIでコミットされ、Pages再公開後に全訪問者の表示へ反映されます。通常1〜数分かかります。開いたままの公開ページは再読み込みしてください。
+管理画面でYoshi2026sのFine-grained personal access tokenを入力し、「管理者として認証」を押します。各ツールの「公開」「非公開」ボタンを押すと、tools.jsonがGitHub Contents APIでコミットされ、Pages再公開後に全訪問者の表示へ反映されます。通常1〜数分かかります。開いたままの公開ページは再読み込みしてください。
 
 トークンの設定:
 
@@ -25,7 +25,7 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 - Repository permissions: Contents → Read and write（Metadataは自動でRead）
 - 短い有効期限を推奨。トークンはチャットやリポジトリへ保存しないでください。
 
-トークンはJavaScriptのメモリ上だけで保持し、localStorage/sessionStorage/Cookieへ保存しません。GitHub APIのAuthorizationヘッダーにだけ送ります。ログアウト・ページ離脱で破棄します。第三者スクリプトや解析ツールは使用していません。管理画面はYoshi2026s本人かつリポジトリのadmin権限を確認します。書き込みの認可そのものはGitHub APIが担当します。このリポジトリの書き込み権限も管理者だけに保持してください。書き込み権限を持つ共同作業者はGitHubで直接設定を変更できます。
+トークンはJavaScriptのメモリ上だけで保持し、localStorage/sessionStorage/Cookieへ保存しません。GitHub APIのAuthorizationヘッダーにだけ送ります。ログアウト・ページ離脱で破棄します。第三者スクリプトや解析ツールは使用していません。表示名はYoshi1012です。管理画面はGitHubの所有者アカウント本人かつリポジトリのadmin権限を確認します。書き込みの認可そのものはGitHub APIが担当します。このリポジトリの書き込み権限も管理者だけに保持してください。書き込み権限を持つ共同作業者はGitHubで直接設定を変更できます。
 
 トークンを作らない場合は、GitHubにログインしてtools.jsonを直接編集し、各ツールのpublicをtrue（公開）/false（非公開）にしてコミットする方法もあります。
 
@@ -36,6 +36,12 @@ SHA照合で同時編集の上書きを拒否します。保存が失敗した�
 ここでの「非公開」は、このリンク集からの非表示です。リンク先アプリへの直接アクセスや、公開リポジトリのtools.json・Git履歴の閲覧を制限しません。リンク先自体を非公開にするには、各サービス側に認証・アクセス制限が必要です。
 
 ## ツール
+
+- ✍️ プロフィール・ファミリー文例集 https://yoshi2026s.github.io/pococha-profile-copy-public/
+- 🪙 同額コイン計算機 https://yoshi2026s.github.io/pococha-coin-calculator/
+- 🏘️ ポコタウン物語 https://yoshi2026s.github.io/pocotown_story/
+- 🗺️ スマホウォーズ https://yoshi2026s.github.io/famicom-wars/
+- 📷 もえの撮影会情報 https://yoshi2026s.github.io/moe-photo-watch/
 
 - 📊 ポコメーター番長: https://yoshi2026s.github.io/poco-meter/
 - 📝 ぽこチャレ先生: https://pococha-challenge.freefreelife2000.chatgpt.site/
@@ -55,7 +61,7 @@ Pococha非公式のファン制作ツール集です。
 
 ## 画面サムネイルとスマートフォン表示
 
-各カードに実際の公開ツール画面の一部を表示します。画像は `assets/thumbnails/` のWebPで、撮影時の静止画です。表示中の実績や日時をリアルタイムに示すものではありません。差し替え時は画像ファイルとtools.jsonのthumbnailを更新します。検索・管理者による掲載状態の切り替えでも画像を含むカード全体が対象です。
+撮影会情報はアイコン、ほかのカードは公開ツールの画面を表示します。画像は `assets/thumbnails/` のWebPで、撮影時の静止画です。表示中の実績や日時をリアルタイムに示すものではありません。差し替え時は画像ファイルとtools.jsonのthumbnailを更新します。検索・管理者による掲載状態の切り替えでも画像を含むカード全体が対象です。
 
 スマートフォンは2列、横幅に合わせた16:9画像、検索欄16px、44px以上の操作領域を使います。上部の装飾は非表示にしてツール一覧への移動を短くしています。画像は軽量なWebPとし、2件目以降は遅延読み込みします。
 
@@ -91,7 +97,7 @@ tools.jsonの各ツールのpreviews配列で画像のsrcとcaptionを管理し�
 
 公開ページにはiPhone向けのapple-touch-icon（180px）と、Android向けのWeb App Manifest（192px / 512px）を設定しています。Yoshiの名前を大きく入れたツールボックスに、グラフとゲームのカードを組み合わせた専用アイコンです。背景は不透明で、Android用のマスク対応版は丸型などでも絵柄が欠けない安全領域に収めています。
 
-- 表示名：Yoshiツール（正式名：Yoshi自作ツール集）
+- 表示名：自作ツール置き場
 - 起動先・スコープ：このリポジトリの公開ページ `/pococha-tools/`
 - iPhone：Safariの共有メニューから「ホーム画面に追加」
 - Android：Chromeのメニューから「ホーム画面に追加」

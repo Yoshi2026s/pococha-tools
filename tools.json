@@ -334,6 +334,55 @@
           "caption": "候補を1件ずつコピー"
         }
       ]
+    },
+    {
+      "id": "profile",
+      "icon": "✍️",
+      "name": "プロフィール・ファミリー文例集",
+      "description": "ポコチャの自己紹介やファミリー向けの文例を探してコピー",
+      "category": "配信・応援",
+      "url": "https://yoshi2026s.github.io/pococha-profile-copy-public/",
+      "public": true,
+      "thumbnail": "assets/thumbnails/profile.webp"
+    },
+    {
+      "id": "coin",
+      "icon": "🪙",
+      "name": "同額コイン計算機",
+      "description": "同じコイン数で人数とエールの配分を比較",
+      "category": "配信・応援",
+      "url": "https://yoshi2026s.github.io/pococha-coin-calculator/",
+      "public": true,
+      "thumbnail": "assets/thumbnails/coin.webp"
+    },
+    {
+      "id": "town",
+      "icon": "🏘️",
+      "name": "ポコタウン物語",
+      "description": "仲間と町を育てて初めての冬を越す",
+      "category": "遊ぶ",
+      "url": "https://yoshi2026s.github.io/pocotown_story/",
+      "public": true,
+      "thumbnail": "assets/thumbnails/town.webp"
+    },
+    {
+      "id": "wars",
+      "icon": "🗺️",
+      "name": "スマホウォーズ",
+      "description": "陸・海・空の部隊を指揮するターン制ゲーム",
+      "category": "遊ぶ",
+      "url": "https://yoshi2026s.github.io/famicom-wars/",
+      "public": true,
+      "thumbnail": "assets/thumbnails/wars.webp"
+    },
+    {
+      "id": "moe",
+      "icon": "📷",
+      "name": "もえの撮影会情報",
+      "description": "撮影会やイベントの日程を一覧とカレンダーで確認",
+      "category": "調べる",
+      "url": "https://yoshi2026s.github.io/moe-photo-watch/",
+      "public": true
     }
   ]
 }
