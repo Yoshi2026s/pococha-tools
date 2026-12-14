@@ -201,7 +201,7 @@ function render() {
     top.append(icon, title, badge);
     const desc = document.createElement('p'); desc.textContent = tool.description;
     const footer = document.createElement('div'); footer.className = 'card-footer';
-    if (tool.public === true) {
+    if (tool.public === true && !tool.ownerOnly) {
       const link = document.createElement('a');
       link.href = tool.url;
       link.target = '_blank';
@@ -221,7 +221,7 @@ function render() {
       title.textContent = tool.name;
       const notice = document.createElement('span');
       notice.className = 'card-bottom private-notice';
-      notice.textContent = '現在非公開';
+      notice.textContent = tool.ownerOnly === true ? '現在非公開' : 'リンク停止中';
       footer.append(notice);
     }
     content.append(top, desc);
