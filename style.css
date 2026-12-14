@@ -90,7 +90,8 @@ h2 { font-size: 24px; margin: 0; line-height: 1.5; }
 .card-footer { margin-top: auto; padding: 14px 16px 16px; }
 .card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; border-radius: 12px; padding: 10px 16px; background: var(--pink); color: white; font-size: 15px; font-weight: 750; }
 .card-bottom > span:last-child { font-size: 22px; }
-.card-bottom:hover { background: #8f2051; }
+a.card-bottom:hover { background: #8f2051; }
+.private-notice { justify-content: center; background: #f0edf2; color: #594e61; }
 .card-preview { position: relative; min-width: 0; background: white; border-block: 1px solid var(--line); }
 .gallery-viewport { position: relative; overflow: hidden; }
 .gallery-track { display: flex; overflow-x: auto; overflow-y: hidden; aspect-ratio: 16 / 9; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y pinch-zoom; }
