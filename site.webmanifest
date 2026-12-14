@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Yoshi自作ツール集",
-  "short_name": "Yoshiツール",
-  "description": "Yoshiが制作したPococha関連ツールをまとめたコレクションです。",
+  "name": "自作ツール置き場",
+  "short_name": "自作ツール置き場",
+  "description": "Yoshi1012のツールとゲームをまとめたコレクションです。",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

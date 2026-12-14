@@ -33,35 +33,48 @@ function render() {
     const row = document.createElement('div'); row.className = 'admin-row';
     const label = document.createElement('div');
     const title = document.createElement('h3'); title.textContent = `${tool.icon} ${tool.name}`;
-    const state = document.createElement('small'); state.textContent = tool.public ? '広場に掲載中' : '広場では非表示';
+    const state = document.createElement('small'); state.textContent = tool.public ? '一覧で公開中' : '一覧で非公開';
     label.append(title, state);
-    const button = document.createElement('button'); button.className = 'toggle'; button.type = 'button';
-    button.setAttribute('role','switch'); button.setAttribute('aria-checked', String(tool.public));
-    button.setAttribute('aria-label', `${tool.name}の一般公開`);
-    button.textContent = tool.public ? '● 一般公開' : '○ 非公開';
-    button.addEventListener('click', () => toggle(tool.id)); row.append(label, button); list.append(row);
+    const controls = document.createElement('div');
+    controls.className = 'listing-controls';
+    row.append(label, controls);
+    for (const value of [true, false]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toggle';
+      button.textContent = value ? '公開' : '非公開';
+      button.setAttribute('aria-label', tool.name + 'を一覧で' + button.textContent);
+      button.setAttribute('aria-pressed', String(tool.public === value));
+      button.disabled = tool.public === value;
+      button.addEventListener('click', () => setListing(tool.id, value));
+      controls.append(button);
+    }
+    list.append(row);
   }
 }
-async function toggle(id) {
+async function setListing(id, value) {
   if (busy || !token || !snapshot) return;
+  if (!snapshot.data.tools.some(t => t.id === id && t.public !== value)) return;
   busy = true; document.querySelectorAll('#dashboard button').forEach(b => b.disabled = true);
   const original = snapshot;
   const changed = structuredClone(original.data);
-  const tool = changed.tools.find(t => t.id === id); tool.public = !tool.public;
+  const tool = changed.tools.find(t => t.id === id); tool.public = value;
   say(`${tool.name}を保存しています…`);
   try {
     const result = await api(`${API}${FILE}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
       message:`Set ${id} listing to ${tool.public ? 'public' : 'hidden'}`,
       content:encode(JSON.stringify(changed,null,2)+'\n'), sha:original.sha, branch:'main'
     })});
+    if (!token) return;
     snapshot = {data:changed, sha:result.content.sha}; render();
-    say(`${tool.name}を${tool.public ? '一般公開' : '非公開'}に保存しました。公開ページへの反映には通常1〜数分かかります。`);
+    say(`${tool.name}を${tool.public ? '公開' : '非公開'}に保存しました。公開ページへの反映には通常1〜数分かかります。`);
   } catch (error) {
     // A lost response may follow a successful commit. Re-read before allowing another write.
+    if (!token) return;
     snapshot = null;
-    try { snapshot = await read(); render(); say(`${error.message || '通信が切断されました。'} 最新の保存状態を再取得しました。状態を確認してください。`, true); }
+    try { const latest = await read(); if (!token) return; snapshot = latest; render(); say(`${error.message || '通信が切断されました。'} 最新の保存状態を再取得しました。状態を確認してください。`, true); }
     catch { logout(); say('保存結果を確認できませんでした。再認証して最新の状態を確認してください。', true); }
-  } finally {busy = false; document.querySelectorAll('#dashboard button').forEach(b => b.disabled = false);}
+  } finally {busy = false; document.querySelectorAll('#dashboard button').forEach(b => b.disabled = b.getAttribute("aria-pressed") === "true");}
 }
 function logout() {
   token = null; snapshot = null;
@@ -76,13 +89,13 @@ document.querySelector('#login-form').addEventListener('submit', async event => 
   document.querySelector('#login').disabled = true; say('GitHubで管理者権限を確認しています…');
   try {
     const user = await api('https://api.github.com/user');
-    if (user.login.toLowerCase() !== OWNER.toLowerCase()) throw new Error('この管理画面はYoshi2026s専用です。');
+    if (user.login.toLowerCase() !== OWNER.toLowerCase()) throw new Error('管理者専用の画面です。');
     const repo = await api(API);
     if (repo.permissions?.admin !== true) throw new Error('リポジトリの管理者権限を確認できません。');
-    snapshot = await read(); render();
+    const latest = await read(); if (!token) return; snapshot = latest; render();
     document.querySelector('#login-panel').hidden = true;
     document.querySelector('#dashboard').hidden = false;
-    say('Yoshi2026sとして認証しました。各ボタンで一般公開・非公開を切り替えられます。');
+    say('管理者 Yoshi1012 として認証しました。');
   } catch (error) {logout(); say(error.message || '通信に失敗しました。接続を確認してください。', true);}
   finally {busy = false; document.querySelector('#login').disabled = false;}
 });

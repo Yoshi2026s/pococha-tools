@@ -1,4 +1,4 @@
-# ポコツール広場を Codex と Claude Code で開発する
+# 自作ツール置き場を Codex と Claude Code で開発する
 
 共通ルールは [AGENTS.md](../AGENTS.md) にまとめています。[CLAUDE.md](../CLAUDE.md) の先頭にある `@AGENTS.md` から Claude Code も同じルールを読み込みます。チャットの履歴は互いに見えないため、作業の続きは PR とコミットで特定します。
 
