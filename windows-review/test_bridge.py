@@ -1,4 +1,6 @@
 """Offline regression tests. No CLI, repository writes or model calls."""
+import base64
+import json
 import copy
 import tempfile
 import unittest
@@ -18,6 +20,8 @@ def sample():
 class Flow(unittest.TestCase):
     def setUp(self):
         self.p = sample()
+        self.command = {"id":"1"*32, "mode":"start", "received":True}
+        self.receipts = []
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.writes = []
@@ -28,13 +32,22 @@ class Flow(unittest.TestCase):
         self.edit = True
         self.ctx = dict(head="a"*40, base="b"*40, paths=["app.js"], files={"app.js":"a"})
         methods = patch.multiple(b, ROOT=Path(self.temp.name), fetch=lambda *_: None,
-                                 api=self.github, context=lambda p:copy.deepcopy(self.ctx),
+                                 github=self.github, context=lambda p:copy.deepcopy(self.ctx),
                                  git=lambda *args:b"b"*40, ask=self.ai,
                                  smoke=lambda *args:self.tests.append(args))
         methods.start()
         self.addCleanup(methods.stop)
 
     def github(self, path, method="GET", body=None):
+        if path == b.CONTROL_PATH + "?ref=" + b.CONTROL_BRANCH:
+            return {"type":"file", "encoding":"base64", "sha":"d"*40,
+                    "content":base64.b64encode(json.dumps(self.command).encode()).decode()}
+        if path == b.CONTROL_PATH and method == "PUT":
+            self.assertEqual(body["branch"], "review-control")
+            self.assertEqual(body["sha"], "d"*40)
+            self.command = json.loads(base64.b64decode(body["content"]))
+            self.receipts.append(self.command.copy())
+            return {}
         if method != "GET":
             self.writes.append((path, body))
             return {"merged":True,"sha":"c"*40}
@@ -125,6 +138,88 @@ class Flow(unittest.TestCase):
         with patch.object(b,"smoke",side_effect=b.Stop("UI failure")):
             self.go()
         self.assertEqual(len(self.writes),1)
+
+
+    def test_ack_once_and_restart(self):
+        self.command.update(mode="stop",received=False)
+        for _ in range(2):
+            with self.assertRaises(b.Paused):
+                b.scan()
+        self.assertEqual(self.receipts,[{"mode":"stop","received":True,"id":"1"*32}])
+        self.assertFalse(self.writes or self.people)
+        self.command.update(mode="start",received=False,id="2"*32)
+        self.assertEqual(b.control(), "2"*32)
+        self.assertEqual(len(self.receipts), 2)
+
+    def test_without_public_receipt(self):
+        self.command.update(received=None)
+        self.assertEqual(b.control(), "1"*32)
+        self.assertFalse(self.receipts)
+
+    def test_fail_closed(self):
+        for key, invalid in (("mode","anything"),("received",1),("id","bad"),("extra","field")):
+            with patch.dict(self.command, {key:invalid}), self.assertRaises(b.Paused):
+                b.api("pulls/8/merge", "PUT", {})
+        with patch.object(b,"github",side_effect=ConnectionError), self.assertRaises(b.Paused):
+            b.scan()
+        self.assertFalse(self.people or self.writes)
+
+    def test_ack_race(self):
+        self.command.update(received=False)
+        def race(path, method="GET", body=None):
+            if method == "PUT":
+                raise b.Stop("409 conflict")
+            return self.github(path)
+        with patch.object(b,"github",side_effect=race), self.assertRaises(b.Paused):
+            b.control()
+        self.assertFalse(self.writes)
+
+    def test_local_stop_overrides_start(self):
+        for flag in ("PAUSE","STOP"):
+            with self.subTest(flag=flag):
+                f = b.ROOT / flag
+                f.touch()
+                with self.assertRaises(b.Paused):
+                    b.control()
+                f.unlink()
+
+    def test_pause_after_review_no_duplicate_model_call(self):
+        self.votes = ["approve"]
+        def pause(who, prompt):
+            self.command["mode"] = "stop"
+            return self.ai(who, prompt)
+        with patch.object(b, "ask", side_effect=pause), self.assertRaises(b.Paused):
+            self.go()
+        self.assertFalse(self.writes)
+        self.command["mode"] = "start"
+        self.go()
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual(self.writes[-1][0],"pulls/8/merge")
+
+    def test_pause_before_merge(self):
+        self.votes = ["approve"]
+        def pause(*args):
+            self.command["mode"] = "stop"
+        with patch.object(b, "smoke", side_effect=pause), self.assertRaises(b.Paused):
+            self.go()
+        self.assertEqual([w[0] for w in self.writes],["issues/8/comments"])
+        self.command["mode"] = "start"
+        self.go()
+        self.assertEqual([w[0] for w in self.writes],["issues/8/comments","pulls/8/merge"])
+
+    def test_pause_during_fix_keeps_reply(self):
+        self.votes = ["fix","edit"]
+        def pause(who, prompt):
+            if who == "codex":
+                self.command["mode"] = "stop"
+            return self.ai(who, prompt)
+        with patch.object(b,"ask",side_effect=pause), self.assertRaises(b.Paused):
+            self.go()
+        self.assertEqual(len(self.writes),1)
+        self.command["mode"] = "start"
+        self.go()
+        self.assertEqual(self.people, ["claude","codex"])
+        self.assertEqual(self.writes[-1][0],"git/refs/heads/codex/site")
 
 
 if __name__ == "__main__":
