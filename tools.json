@@ -374,15 +374,6 @@
       "url": "https://yoshi2026s.github.io/famicom-wars/",
       "public": true,
       "thumbnail": "assets/thumbnails/wars.webp"
-    },
-    {
-      "id": "moe",
-      "icon": "📷",
-      "name": "もえの撮影会情報",
-      "description": "撮影会やイベントの日程を一覧とカレンダーで確認",
-      "category": "調べる",
-      "url": "https://yoshi2026s.github.io/moe-photo-watch/",
-      "public": false
     }
   ]
 }

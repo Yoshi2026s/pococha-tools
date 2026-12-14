@@ -23,7 +23,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:18px}
 .brand-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--pink);color:#fff;font-size:22px}
 .brand small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
-.back{display:flex;align-items:center;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:24px;font-size:13px;color:var(--muted);text-decoration:none;background:var(--white)}
+.back{white-space:nowrap;display:flex;align-items:center;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:24px;font-size:13px;color:var(--muted);text-decoration:none;background:var(--white)}
 h1{font-size:24px;margin:12px 0 4px}
 .lead{margin:0 0 16px;color:var(--muted);font-size:14px}
 .card{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
@@ -62,13 +62,14 @@ li.done .tag::after{content:"✓";color:var(--ok);font-weight:800;margin-left:6p
 footer{color:var(--muted);font-size:12px;padding:8px 0 24px}
 footer p{margin:4px 0}
 @media (max-width:380px){.opts{grid-template-columns:1fr}h1{font-size:21px}}
+@media(max-width:420px){header{gap:5px}.brand{font-size:14px;gap:5px}.brand-icon{width:30px;height:32px;font-size:17px}.back{font-size:12px;padding:0 7px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">🏷️</span><span>ポコタグメーカー<small>by Yoshi1012</small></span></a>
-  <a class="back" href="../">ツール広場へ</a>
+  <a class="back" href="https://yoshi2026s.github.io/pococha-tools/" target="_blank" rel="noopener noreferrer">自作ツール置き場</a>
 </header>
 <main>
 <h1>タグ候補を自動でつくる</h1>

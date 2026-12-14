@@ -278,6 +278,4 @@ html.viewer-open, body.viewer-open { overflow: hidden; }
   .admin-row > div { flex: auto; }
   .toggle { flex: 1; padding-inline: 6px; }
 }
-#tool-moe .card-preview { display:grid; place-items:center; aspect-ratio:16/9; background:linear-gradient(135deg,#fff1da,#ffe0ed); }
-#tool-moe .card-preview::before { content:"📷  ＋  🗓️"; font-size:clamp(22px,5vw,44px); }
 .gallery-arrow { width: 48px; height: 48px; }
