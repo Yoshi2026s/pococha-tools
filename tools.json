@@ -362,7 +362,7 @@
       "description": "仲間と町を育てて初めての冬を越す",
       "category": "遊ぶ",
       "url": "https://yoshi2026s.github.io/pocotown_story/",
-      "public": true,
+      "public": false,
       "thumbnail": "assets/thumbnails/town.webp"
     },
     {
