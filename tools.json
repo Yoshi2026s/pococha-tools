@@ -342,7 +342,7 @@
       "description": "ポコチャの自己紹介やファミリー向けの文例を探してコピー",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pococha-profile-copy-public/",
-      "public": true,
+      "public": false,
       "thumbnail": "assets/thumbnails/profile.webp"
     },
     {
