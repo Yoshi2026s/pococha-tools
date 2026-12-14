@@ -162,7 +162,7 @@
       "name": "ポコチャクエスト",
       "description": "Pocochaを題材にしたRPGで遊べる",
       "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/toplivermichi-kyushu/",
+      "url": "https://yoshi1012-quest.freefreelife2000.chatgpt.site/",
       "public": false,
       "thumbnail": "assets/thumbnails/quest-demo.webp",
       "thumbnailDemo": true,
@@ -207,7 +207,8 @@
           "src": "assets/thumbnails/quest-10.webp",
           "caption": "冒険の目標と依頼"
         }
-      ]
+      ],
+      "ownerOnly": true
     },
     {
       "id": "railway",
@@ -268,7 +269,7 @@
       "name": "ポコログ",
       "description": "視聴時間と応援の記録をまとめられる",
       "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/pocolog/",
+      "url": "https://yoshi1012-log.freefreelife2000.chatgpt.site/",
       "public": false,
       "thumbnail": "assets/thumbnails/pocolog-demo.webp",
       "thumbnailDemo": true,
@@ -313,7 +314,8 @@
           "src": "assets/thumbnails/log-10.webp",
           "caption": "必要コインの集計"
         }
-      ]
+      ],
+      "ownerOnly": true
     },
     {
       "id": "tagmaker",
@@ -374,7 +376,7 @@
       "name": "プロフィール・ファミリー文例集",
       "description": "ポコチャの自己紹介やファミリー向けの文例を探してコピー",
       "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/pococha-profile-copy-public/",
+      "url": "https://yoshi1012-profile.freefreelife2000.chatgpt.site/",
       "public": false,
       "thumbnail": "assets/thumbnails/profile.webp",
       "thumbnailDemo": true,
@@ -419,7 +421,8 @@
           "src": "assets/thumbnails/profile-10.webp",
           "caption": "種類別で文例を整理"
         }
-      ]
+      ],
+      "ownerOnly": true
     },
     {
       "id": "coin",
@@ -479,7 +482,7 @@
       "name": "ポコタウン物語",
       "description": "仲間と町を育てて初めての冬を越す",
       "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/pocotown_story/",
+      "url": "https://yoshi1012-town.freefreelife2000.chatgpt.site/",
       "public": false,
       "thumbnail": "assets/thumbnails/town.webp",
       "previews": [
@@ -523,7 +526,8 @@
           "src": "assets/thumbnails/town-07.webp",
           "caption": "定期便と注文"
         }
-      ]
+      ],
+      "ownerOnly": true
     },
     {
       "id": "wars",

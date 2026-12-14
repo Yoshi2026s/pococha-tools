@@ -16,7 +16,7 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 
 ## 一般公開・非公開の切り替え
 
-管理画面でYoshi2026sのFine-grained personal access tokenを入力し、「管理者として認証」を押します。各ツールの「公開」「非公開」ボタンを押すと、tools.jsonがGitHub Contents APIでコミットされ、Pages再公開後に全訪問者の表示へ反映されます。通常1〜数分かかります。開いたままの公開ページは再読み込みしてください。
+管理画面でYoshi2026sのFine-grained personal access tokenを入力し、「管理者として認証」を押します。「非公開」は確認後に一覧のリンクを止めます。配信元を制御する権限は持ちません。管理画面の案内に従い、本人限定版の作成と旧配信停止を依頼してください。
 
 トークンの設定:
 
@@ -27,30 +27,31 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 
 トークンはJavaScriptのメモリ上だけで保持し、localStorage/sessionStorage/Cookieへ保存しません。GitHub APIのAuthorizationヘッダーにだけ送ります。ログアウト・ページ離脱で破棄します。第三者スクリプトや解析ツールは使用していません。表示名はYoshi1012です。管理画面はGitHubの所有者アカウント本人かつリポジトリのadmin権限を確認します。書き込みの認可そのものはGitHub APIが担当します。このリポジトリの書き込み権限も管理者だけに保持してください。書き込み権限を持つ共同作業者はGitHubで直接設定を変更できます。
 
-トークンを作らない場合は、GitHubにログインしてtools.jsonを直接編集し、各ツールのpublicをtrue（公開）/false（非公開）にしてコミットする方法もあります。
-
 SHA照合で同時編集の上書きを拒否します。保存が失敗した場合は最新版を再取得し、取得できなければログアウトします。未認証の訪問者には管理操作を表示しません。管理画面のURL自体を隠すことで認証を代用していません。
 
 ## 非公開の意味
 
-「非公開」にしても一覧・検索・移動メニューに残り、タイトルや参考写真は引き続き表示されます。タイトルからリンクを外し、「ツールを開く」の位置にはリンクのない「現在非公開」を表示します。リンク先アプリへの直接アクセスや、公開リポジトリのtools.json・Git履歴の閲覧を制限しません。リンク先自体を非公開にするには、各サービス側に認証・アクセス制限が必要です。
+新規ツールにも同じ手順を適用します。タイトル・参考写真・URL文字列・履歴は公開情報です。URLを秘密にする方法に頼らず、配信元で本人認証を必須にします。秘密や利用者データは掲載しません。
+
+1. 一覧で public を false にすると「リンク停止中」になります。未確認の間は「現在非公開」と表示しません。
+2. 本人専用のChatGPT Sitesを準備し、所有者以外の許可がないこと、匿名でHTMLと静的ファイルを取得できないことを確認します。ブラウザー保存は旧URLに残るため、必要なデータの引き継ぎを確認します。
+3. 旧配信を停止し、ソース・別配信・共有APIの権限も確認します。公開リポジトリに同梱したツールは、他のツールを止めずに分離します。権限不足や確認失敗時はリンク停止中を維持します。
+4. 配信停止確認後に url を本人限定版URLに更新し、ownerOnly を true にします。管理画面には本人用の起動リンクが出ます。本人限定サイトの公開範囲は保持します。再公開は明示依頼と配信元の確認後に ownerOnly を外し、公開用URLと public を更新します。
 
 ## ツール
 
-- ✍️ プロフィール・ファミリー文例集 https://yoshi2026s.github.io/pococha-profile-copy-public/
+- ✍️ プロフィール・ファミリー文例集 本人限定（管理画面から開く）
 - 🪙 同額コイン計算機 https://yoshi2026s.github.io/pococha-coin-calculator/
-- 🏘️ ポコタウン物語 https://yoshi2026s.github.io/pocotown_story/
+- 🏘️ ポコタウン物語 本人限定（管理画面から開く）
 - 🗺️ スマホウォーズ https://yoshi2026s.github.io/famicom-wars/
 
 - 📊 ポコメーター番長: https://yoshi2026s.github.io/poco-meter/
 - 📝 ぽこチャレ先生: https://pococha-challenge.freefreelife2000.chatgpt.site/
 - 💬 ポコ図鑑: https://pococha-comment-library.freefreelife2000.chatgpt.site/
-- 🎮 ポコチャクエスト: https://yoshi2026s.github.io/toplivermichi-kyushu/
+- 🎮 ポコチャクエスト: 本人限定（管理画面から開く）
 - 🚃 ポコチャ電鉄: https://yoshi2026s.github.io/pococha-dentetsu/
-- 📒 ポコログ: https://yoshi2026s.github.io/pocolog/
+- 📒 ポコログ: 本人限定（管理画面から開く）
 - 🏷️ ポコタグメーカー: https://yoshi2026s.github.io/pococha-tools/tag-maker/ （このリポジトリの tag-maker/ に同梱）
-
-動作確認ではGitHub Pagesの4件はHTTP 200を確認。ChatGPTサイトの2件は自動HTTP取得で403のため、指定URLを採用しました。リンク先の可用性は各サービスによります。
 
 ## ローカル確認
 
@@ -76,7 +77,7 @@ Pococha非公式のファン制作ツール集です。
 
 参考写真は新規掲載・再掲載時も1ツール10枚を目安に、9〜10枚用意します。800×450のWebPを `assets/thumbnails/` に保存し、`tools.json` の `previews` に表示順で `src` と短い説明 `caption` を登録します。個人名や実記録を含めず、操作や結果が異なる画面を選びます。
 
-掲載前に `node scripts/check-previews.mjs` で枚数・画像ファイル・重複・説明を確認し、スマートフォン幅で順番と拡大表示を確認してください。非公開設定はツールへのリンクだけに適用され、画像ファイル自体は公開されます。
+掲載前に `node scripts/check-previews.mjs` で枚数・画像ファイル・重複・説明を確認し、スマートフォン幅で順番と拡大表示を確認してください。参考写真は本人限定に切り替えた後も公開されます。
 
 
 ## スマホでの使いやすさ

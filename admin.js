@@ -24,7 +24,7 @@ function encode(content) { return btoa(Array.from(new TextEncoder().encode(conte
 async function read() {
   const file = await api(`${API}${FILE}?ref=main`);
   const data = JSON.parse(decode(file.content));
-  if (!Array.isArray(data.tools) || !data.tools.every(t => typeof t.id === 'string' && typeof t.public === 'boolean')) throw new Error('設定ファイルの形式が正しくありません。GitHubで確認してください。');
+  if (!Array.isArray(data.tools) || !data.tools.every(t => typeof t.id === 'string' && typeof t.public === 'boolean' && (!t.ownerOnly || (t.ownerOnly === true && !t.public && /^https:\/\/[a-z0-9-]+\.freefreelife2000\.chatgpt\.site\/$/.test(t.url))))) throw new Error('設定ファイルの形式が正しくありません。GitHubで確認してください。');
   return {sha:file.sha, data};
 }
 function render() {
@@ -33,8 +33,26 @@ function render() {
     const row = document.createElement('div'); row.className = 'admin-row';
     const label = document.createElement('div');
     const title = document.createElement('h3'); title.textContent = `${tool.icon} ${tool.name}`;
-    const state = document.createElement('small'); state.textContent = tool.public ? '公開中（リンクあり）' : '現在非公開（リンクなし）';
+    const state = document.createElement('small');
+    state.textContent = tool.ownerOnly ? '現在非公開（本人限定）' : tool.public ? '公開中' : 'リンク停止中・配信停止は未確認';
+    if (tool.ownerOnly === true) {
+      const open = document.createElement('a');
+      open.className = 'admin-link';
+      open.textContent = '本人限定版を開く';
+      open.href = tool.url;
+      open.target = '_blank';
+      open.rel = 'noopener noreferrer';
+      label.append(title, state, open);
+      row.append(label);
+      list.append(row);
+      continue;
+    }
     label.append(title, state);
+    if (!tool.public) {
+      const help = document.createElement('p');
+      help.textContent = 'Codexに「' + tool.name + 'を本人限定に移し、旧URLと公開ソースの停止を確認して」と依頼してください。';
+      label.append(help);
+    }
     const controls = document.createElement('div');
     controls.className = 'listing-controls';
     row.append(label, controls);
@@ -42,7 +60,7 @@ function render() {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'toggle';
-      button.textContent = value ? '公開' : '非公開';
+      button.textContent = value ? '公開' : tool.public ? '非公開' : '停止待ち';
       button.setAttribute('aria-label', tool.name + 'を一覧で' + button.textContent);
       button.setAttribute('aria-pressed', String(tool.public === value));
       button.disabled = tool.public === value;
@@ -54,7 +72,8 @@ function render() {
 }
 async function setListing(id, value) {
   if (busy || !token || !snapshot) return;
-  if (!snapshot.data.tools.some(t => t.id === id && t.public !== value)) return;
+  if (!snapshot.data.tools.some(t => t.id === id && !t.ownerOnly && t.public !== value)) return;
+  if (!value && !confirm('まず一覧のリンクを止めます。直接URLはまだ開けます。続けますか？')) return;
   busy = true; document.querySelectorAll('#dashboard button').forEach(b => b.disabled = true);
   const original = snapshot;
   const changed = structuredClone(original.data);
@@ -67,7 +86,7 @@ async function setListing(id, value) {
     })});
     if (!token) return;
     snapshot = {data:changed, sha:result.content.sha}; render();
-    say(`${tool.name}を${tool.public ? '公開' : '非公開'}に保存しました。公開ページへの反映には通常1〜数分かかります。`);
+    say(tool.name + (value ? 'のリンクを公開しました。' : 'のリンクを止めました。直接URLはまだ開けます。下の案内に従って配信停止を依頼してください。'));
   } catch (error) {
     // A lost response may follow a successful commit. Re-read before allowing another write.
     if (!token) return;
