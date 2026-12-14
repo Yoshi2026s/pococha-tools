@@ -382,7 +382,7 @@
       "description": "撮影会やイベントの日程を一覧とカレンダーで確認",
       "category": "調べる",
       "url": "https://yoshi2026s.github.io/moe-photo-watch/",
-      "public": true
+      "public": false
     }
   ]
 }
