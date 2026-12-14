@@ -12,7 +12,7 @@ let zoomIndex = 0;
 let returnFocus = null;
 let tools = [];
 const delivery = 'https://yoshi1012-play.freefreelife2000.chatgpt.site';
-const deliveryEnabled = true;
+const sameOriginIds = new Set(['coin','tagmaker','meter','railway','wars']);
 const catalogIds = new Map([['challenge','answers'], ['library','comments-library']]);
 const catalogUrl = 'https://pococha-comment-access.freefreelife2000.chatgpt.site/api/catalog';
 let requestNumber = 0;
@@ -259,7 +259,7 @@ async function load() {
   document.querySelector('#count').textContent = '';
   document.querySelector('#retry').hidden = true;
   const current = ++requestNumber;
-  const visibility = Promise.all([deliveryEnabled ? readVisibility(delivery + '/status') : null, readVisibility(catalogUrl)]);
+  const visibility = Promise.all([readVisibility(delivery + '/status'), readVisibility(catalogUrl)]);
   status.textContent = 'ツールを読み込んでいます…';
   try {
     const response = await fetch(`tools.json?t=${Date.now()}`, {cache:'no-store'});
@@ -273,11 +273,12 @@ async function load() {
         const enabled = catalog?.get(catalogIds.get(tool.id));
         return {...tool, public:enabled === true, ownerOnly:enabled === false, unknown:enabled == null};
       }
-      if (!tool.ownerOnly || !deliveryEnabled) return tool;
+      const sameOrigin = sameOriginIds.has(tool.id);
+      if (!tool.ownerOnly && !sameOrigin) return tool;
       if (!visible || !visible.has(tool.id) || !/^[a-z]+$/.test(tool.id)) {
-        return {...tool, public:false, unknown:!visible};
+        return {...tool, public:false, ownerOnly:true, unknown:!visible};
       }
-      return {...tool, public:true, ownerOnly:false, url:delivery + '/' + tool.id + '/'};
+      return {...tool, public:true, ownerOnly:false, url:sameOrigin ? tool.url : delivery + '/' + tool.id + '/'};
     });
     updateJump(); render();
   } catch {

@@ -216,7 +216,7 @@
       "name": "ポコチャ電鉄",
       "description": "Pocochaを題材にした電鉄ゲームで遊べる",
       "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/pococha-dentetsu/",
+      "url": "https://yoshi2026s.github.io/pococha-tools/run/railway/",
       "public": true,
       "thumbnail": "assets/thumbnails/railway-demo.webp",
       "thumbnailDemo": true,
@@ -430,7 +430,7 @@
       "name": "同額コイン計算機",
       "description": "同じコイン数で人数とエールの配分を比較",
       "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/pococha-coin-calculator/",
+      "url": "https://yoshi2026s.github.io/pococha-tools/run/coin/",
       "public": true,
       "thumbnail": "assets/thumbnails/coin.webp",
       "previews": [
@@ -535,7 +535,7 @@
       "name": "スマホウォーズ",
       "description": "陸・海・空の部隊を指揮するターン制ゲーム",
       "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/famicom-wars/",
+      "url": "https://yoshi2026s.github.io/pococha-tools/run/wars/",
       "public": true,
       "thumbnail": "assets/thumbnails/wars.webp",
       "previews": [
