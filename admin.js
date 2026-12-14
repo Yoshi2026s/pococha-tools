@@ -33,7 +33,7 @@ function render() {
     const row = document.createElement('div'); row.className = 'admin-row';
     const label = document.createElement('div');
     const title = document.createElement('h3'); title.textContent = `${tool.icon} ${tool.name}`;
-    const state = document.createElement('small'); state.textContent = tool.public ? '一覧で公開中' : '一覧で非公開';
+    const state = document.createElement('small'); state.textContent = tool.public ? '公開中（リンクあり）' : '現在非公開（リンクなし）';
     label.append(title, state);
     const controls = document.createElement('div');
     controls.className = 'listing-controls';

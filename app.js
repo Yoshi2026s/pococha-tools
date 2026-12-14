@@ -22,9 +22,9 @@ if (typeof ResizeObserver !== 'undefined') {
   toolbarObserver.observe(toolbar);
 }
 function normalized(text) { return text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); }
-function publicTools() {
+function listedTools() {
   return tools.filter(tool => {
-    try { return tool.public === true && new URL(tool.url).protocol === 'https:'; } catch { return false; }
+    try { return typeof tool.public === 'boolean' && new URL(tool.url).protocol === 'https:'; } catch { return false; }
   });
 }
 function setZoom(index) {
@@ -185,12 +185,10 @@ function render() {
   galleryObservers.splice(0).forEach(observer => observer.disconnect());
   grid.replaceChildren();
   const query = normalized(search.value.trim());
-  const visible = publicTools().filter(t => (category === 'すべて' || t.category === category) && normalized(t.name + t.description + t.category).includes(query));
+  const visible = listedTools().filter(t => (category === 'すべて' || t.category === category) && normalized(t.name + t.description + t.category).includes(query));
   document.querySelector('#count').textContent = `${visible.length}件`;
   status.textContent = visible.length ? '' : '表示できるツールがありません。カテゴリや検索条件を変えてみてください。';
   for (const tool of visible) {
-    // Only HTTPS destinations are eligible. No remote HTML is inserted.
-    try { if (new URL(tool.url).protocol !== 'https:') continue; } catch { continue; }
     const card = document.createElement('article');
     card.className = 'card'; card.dataset.id = tool.id;
     card.id = `tool-${tool.id}`;
@@ -200,14 +198,35 @@ function render() {
     const icon = document.createElement('span'); icon.className = 'tool-icon'; icon.textContent = tool.icon; icon.setAttribute('aria-hidden', 'true');
     const badge = document.createElement('span'); badge.className = 'category'; badge.textContent = tool.category;
     const title = document.createElement('h3');
-    const titleLink = document.createElement('a'); titleLink.href = tool.url; titleLink.target = '_blank'; titleLink.rel = 'noopener noreferrer'; titleLink.textContent = tool.name; titleLink.setAttribute('aria-label', `${tool.name}（新しいタブで開く）`); title.append(titleLink);
     top.append(icon, title, badge);
     const desc = document.createElement('p'); desc.textContent = tool.description;
-    const bottom = document.createElement('a'); bottom.className = 'card-bottom'; bottom.href = tool.url; bottom.target = '_blank'; bottom.rel = 'noopener noreferrer'; bottom.setAttribute('aria-label', `${tool.name}を開く（新しいタブ）`);
-    const label = document.createElement('span'); label.textContent = 'ツールを開く';
-    const arrow = document.createElement('span'); arrow.textContent = '↗'; arrow.setAttribute('aria-hidden', 'true');
     const footer = document.createElement('div'); footer.className = 'card-footer';
-    bottom.append(label, arrow); footer.append(bottom); content.append(top, desc); card.append(content, preview, footer); grid.append(card);
+    if (tool.public === true) {
+      const link = document.createElement('a');
+      link.href = tool.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = tool.name;
+      link.setAttribute('aria-label', `${tool.name}（新しいタブで開く）`);
+      title.append(link);
+
+      const bottom = link.cloneNode(false);
+      bottom.className = 'card-bottom';
+      bottom.setAttribute('aria-label', `${tool.name}を開く（新しいタブ）`);
+      const label = document.createElement('span'); label.textContent = 'ツールを開く';
+      const arrow = document.createElement('span'); arrow.textContent = '↗'; arrow.setAttribute('aria-hidden', 'true');
+      bottom.append(label, arrow);
+      footer.append(bottom);
+    } else {
+      title.textContent = tool.name;
+      const notice = document.createElement('span');
+      notice.className = 'card-bottom private-notice';
+      notice.textContent = '現在非公開';
+      footer.append(notice);
+    }
+    content.append(top, desc);
+    card.append(content, preview, footer);
+    grid.append(card);
   }
 }
 async function load() {
@@ -231,11 +250,11 @@ async function load() {
 function updateJump() {
   const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'ツールへ移動';
   jump.replaceChildren(placeholder);
-  const published = publicTools();
-  published.forEach(tool => {
+  const listed = listedTools();
+  listed.forEach(tool => {
     const option = document.createElement('option'); option.value = tool.id; option.textContent = `${tool.icon} ${tool.name}`; jump.append(option);
   });
-  jump.disabled = published.length === 0;
+  jump.disabled = listed.length === 0;
   jump.value = '';
 }
 function setCategory(value) {
@@ -247,7 +266,7 @@ function setCategory(value) {
 }
 jump.addEventListener('change', () => {
   const id = jump.value;
-  if (!publicTools().some(tool => tool.id === id)) return;
+  if (!listedTools().some(tool => tool.id === id)) return;
   search.value = ''; setCategory('すべて'); render();
   const card = Array.from(grid.children).find(element => element.dataset.id === id);
   if (card) {
