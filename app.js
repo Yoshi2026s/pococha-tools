@@ -11,6 +11,19 @@ let viewer = null;
 let zoomIndex = 0;
 let returnFocus = null;
 let tools = [];
+const delivery = 'https://yoshi1012-play.freefreelife2000.chatgpt.site';
+let requestNumber = 0;
+async function readVisibility() {
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 5000);
+  try {
+    const response = await fetch(delivery + '/status', {cache:'no-store', credentials:'omit', redirect:'error', signal:timeout.signal});
+    if (!response.ok) return null;
+    const result = await response.json();
+    return Array.isArray(result.visible) ? new Set(result.visible) : null;
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
 let category = 'すべて';
 const galleryObservers = [];
 // The sticky bar can grow with the device width or enlarged text.
@@ -221,7 +234,7 @@ function render() {
       title.textContent = tool.name;
       const notice = document.createElement('span');
       notice.className = 'card-bottom private-notice';
-      notice.textContent = tool.ownerOnly === true ? '現在非公開' : 'リンク停止中';
+      notice.textContent = tool.unknown ? '配信状態を確認できません' : tool.ownerOnly === true ? '現在非公開' : 'リンク停止中';
       footer.append(notice);
     }
     content.append(top, desc);
@@ -235,14 +248,26 @@ async function load() {
   tools = []; grid.replaceChildren(); updateJump();
   document.querySelector('#count').textContent = '';
   document.querySelector('#retry').hidden = true;
+  const current = ++requestNumber;
+  const visibility = readVisibility();
   status.textContent = 'ツールを読み込んでいます…';
   try {
     const response = await fetch(`tools.json?t=${Date.now()}`, {cache:'no-store'});
     if (!response.ok) throw new Error();
     const data = await response.json();
     if (!Array.isArray(data.tools)) throw new Error();
-    tools = data.tools; updateJump(); render();
+    const visible = await visibility;
+    if (current !== requestNumber) return;
+    tools = data.tools.map(tool => {
+      if (!tool.ownerOnly) return tool;
+      if (!visible || !visible.has(tool.id) || !/^[a-z]+$/.test(tool.id)) {
+        return {...tool, public:false, unknown:!visible};
+      }
+      return {...tool, public:true, ownerOnly:false, url:delivery + '/' + tool.id + '/'};
+    });
+    updateJump(); render();
   } catch {
+    if (current !== requestNumber) return;
     status.textContent = 'ツール一覧を読み込めませんでした。通信を確認して、もう一度お試しください。';
     document.querySelector('#retry').hidden = false;
   }
