@@ -269,7 +269,7 @@
       "description": "視聴時間と応援の記録をまとめられる",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pocolog/",
-      "public": true,
+      "public": false,
       "thumbnail": "assets/thumbnails/pocolog-demo.webp",
       "thumbnailDemo": true,
       "previews": [
