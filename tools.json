@@ -163,7 +163,7 @@
       "description": "Pocochaを題材にしたRPGで遊べる",
       "category": "遊ぶ",
       "url": "https://yoshi2026s.github.io/toplivermichi-kyushu/",
-      "public": true,
+      "public": false,
       "thumbnail": "assets/thumbnails/quest-demo.webp",
       "thumbnailDemo": true,
       "previews": [
