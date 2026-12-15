@@ -498,16 +498,20 @@
           "caption": "作戦マップ"
         },
         {
+          "src": "assets/thumbnails/wars-land-impact.webp",
+          "caption": "地上戦で戦車の攻撃が命中"
+        },
+        {
+          "src": "assets/thumbnails/wars-sea-aim.webp",
+          "caption": "海上戦で向かい合う巡洋艦と駆逐艦"
+        },
+        {
+          "src": "assets/thumbnails/wars-air-attack.webp",
+          "caption": "夕空で繰り広げる戦闘機同士の空中戦"
+        },
+        {
           "src": "assets/thumbnails/wars-05.webp",
           "caption": "マップの全体図"
-        },
-        {
-          "src": "assets/thumbnails/wars-09.webp",
-          "caption": "全体図で選んだ場所を表示"
-        },
-        {
-          "src": "assets/thumbnails/wars-07.webp",
-          "caption": "地形と部隊の配置"
         },
         {
           "src": "assets/thumbnails/wars-08.webp",
@@ -516,10 +520,6 @@
         {
           "src": "assets/thumbnails/wars-02.webp",
           "caption": "基本の遊び方"
-        },
-        {
-          "src": "assets/thumbnails/wars-06.webp",
-          "caption": "中断と再挑戦のメニュー"
         },
         {
           "src": "assets/thumbnails/wars-10.webp",
