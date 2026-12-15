@@ -274,8 +274,7 @@ async function load() {
         return {...tool, public:enabled === true, ownerOnly:enabled === false, unknown:enabled == null};
       }
       const sameOrigin = sameOriginIds.has(tool.id);
-      if (!tool.ownerOnly && !sameOrigin) return tool;
-      if (!visible || !visible.has(tool.id) || !/^[a-z]+$/.test(tool.id)) {
+      if (!visible || !visible.has(tool.id) || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(tool.id)) {
         return {...tool, public:false, ownerOnly:true, unknown:!visible};
       }
       return {...tool, public:true, ownerOnly:false, url:sameOrigin ? tool.url : delivery + '/' + tool.id + '/'};
