@@ -7,7 +7,7 @@
   const pages = {
     coin: hub+'run/coin/', railway: hub+'run/railway/', wars: hub+'run/wars/',
     tagmaker: hub+'tag-maker/', quest: gateway+'quest/', town: gateway+'town/',
-    profile: gateway+'profile/', log: gateway+'log/'
+    log: gateway+'log/'
   };
   const page = location.origin + location.pathname;
   const id = Object.keys(pages).find(key => page === pages[key] || page === pages[key]+'index.html');

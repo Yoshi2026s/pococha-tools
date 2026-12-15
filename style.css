@@ -128,7 +128,6 @@ h2 { font-size: 24px; margin: 0; line-height: 1.5; }
 .card[data-id=railway] { --frame: #356c9d; --wash: #e4f3ff; }
 .card[data-id=log] { --frame: #b4532b; --wash: #ffefdf; }
 .card[data-id=tagmaker] { --frame: #197880; --wash: #def7fa; }
-.card[data-id=profile] { --frame: #9c427f; --wash: #ffebfa; }
 .card[data-id=coin] { --frame: #916019; --wash: #fff6d9; }
 .card[data-id=town] { --frame: #537938; --wash: #eef6de; }
 .card[data-id=wars] { --frame: #505a91; --wash: #ebefff; }

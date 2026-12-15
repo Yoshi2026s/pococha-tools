@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 export function validateCatalog(tools, read) {
   // Only the pre-existing integrations have their own start URL.
   const existing = new Set(['meter','tagmaker','coin','railway','wars','library','challenge']);
-  const reserved = new Set(['status','control','settings','constructor','moe-photo-watch']);
+  const reserved = new Set(['status','control','settings','constructor','moe-photo-watch','profile']);
   const seenIds = new Set();
   for (const {id, name, url, ownerOnly, public:published, previews = []} of tools) {
     assert(typeof id === 'string' && id.length <= 40 && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id));

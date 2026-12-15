@@ -32,7 +32,6 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 
 ## ツール
 
-- ✍️ プロフィール・ファミリー文例集 本人限定（管理画面から開く）
 - 🪙 同額コイン計算機 https://yoshi2026s.github.io/pococha-tools/run/coin/
 - 🏘️ ポコタウン物語 本人限定（管理画面から開く）
 - 🗺️ スマホウォーズ https://yoshi2026s.github.io/pococha-tools/run/wars/
