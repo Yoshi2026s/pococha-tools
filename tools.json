@@ -321,7 +321,7 @@
       "id": "tagmaker",
       "icon": "🏷️",
       "name": "ポコタグメーカー",
-      "description": "配信タグから＃と空白を除き、1件ずつコピー。直近5分のコピー履歴やコメント用の一括コピーにも対応",
+      "description": "配信タグから＃と空白を除き、1件ずつコピー。「次をコピー」で順番に選べます。コメント用は一括コピーにも対応",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
       "public": true,
@@ -333,7 +333,7 @@
         },
         {
           "src": "assets/thumbnails/tagmaker-demo-02.webp",
-          "caption": "タグを付けられる人と5分のルール"
+          "caption": "タグを付けられる人と使えない文字"
         },
         {
           "src": "assets/thumbnails/tagmaker-03.webp",
@@ -357,7 +357,7 @@
         },
         {
           "src": "assets/thumbnails/tagmaker-08.webp",
-          "caption": "コピーからの経過時間を確認"
+          "caption": "コピー済みの候補にチェックを表示"
         },
         {
           "src": "assets/thumbnails/tagmaker-09.webp",
