@@ -371,60 +371,6 @@
       "thumbnailDemo": true
     },
     {
-      "id": "profile",
-      "icon": "✍️",
-      "name": "プロフィール・ファミリー文例集",
-      "description": "ポコチャの自己紹介やファミリー向けの文例を探してコピー",
-      "category": "配信・応援",
-      "url": "https://yoshi1012-profile.freefreelife2000.chatgpt.site/",
-      "public": false,
-      "thumbnail": "assets/thumbnails/profile.webp",
-      "thumbnailDemo": true,
-      "previews": [
-        {
-          "src": "assets/thumbnails/profile-01.webp",
-          "caption": "キーワードで文例を探す"
-        },
-        {
-          "src": "assets/thumbnails/profile-03.webp",
-          "caption": "名前で候補を絞り込む"
-        },
-        {
-          "src": "assets/thumbnails/profile-07.webp",
-          "caption": "プロフィール本文の見本"
-        },
-        {
-          "src": "assets/thumbnails/profile-05.webp",
-          "caption": "自己紹介を編集"
-        },
-        {
-          "src": "assets/thumbnails/profile-08.webp",
-          "caption": "架空のキャラクター設定"
-        },
-        {
-          "src": "assets/thumbnails/profile-09.webp",
-          "caption": "ファミリー用の文例"
-        },
-        {
-          "src": "assets/thumbnails/profile-04.webp",
-          "caption": "アイコンの拡大・保存"
-        },
-        {
-          "src": "assets/thumbnails/profile-02.webp",
-          "caption": "予定別ラジオ背景を選ぶ"
-        },
-        {
-          "src": "assets/thumbnails/profile-06.webp",
-          "caption": "読み物ラジオ背景"
-        },
-        {
-          "src": "assets/thumbnails/profile-10.webp",
-          "caption": "種類別で文例を整理"
-        }
-      ],
-      "ownerOnly": true
-    },
-    {
       "id": "coin",
       "icon": "🪙",
       "name": "同額コイン計算機",
