@@ -321,7 +321,7 @@
       "id": "tagmaker",
       "icon": "🏷️",
       "name": "ポコタグメーカー",
-      "description": "配信タグを名前や企画などで絞り込み、スマホで順番にコピー。外した候補も元に戻せます。",
+      "description": "絵文字はなしから5つまで。配信タグを名前や企画で絞り込み、スマホで順番にコピーできます。",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
       "public": true,
@@ -349,11 +349,11 @@
         },
         {
           "src": "assets/thumbnails/tagmaker-05.webp",
-          "caption": "候補数と絵文字、文字数の目安を選択"
+          "caption": "絵文字の上限を5つに設定"
         },
         {
           "src": "assets/thumbnails/tagmaker-07.webp",
-          "caption": "候補を選んで1件ずつコピー"
+          "caption": "候補を見ながら絵文字の数を変更"
         },
         {
           "src": "assets/thumbnails/tagmaker-08.webp",
