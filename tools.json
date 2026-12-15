@@ -321,7 +321,7 @@
       "id": "tagmaker",
       "icon": "🏷️",
       "name": "ポコタグメーカー",
-      "description": "配信タグを1件ずつ再作成・コピー。端末のブラウザに各50件、最大5リスト保存できます。",
+      "description": "配信タグを1件ずつ手入力で編集・再作成・コピー。端末のブラウザに各50件、最大5リスト保存できます。",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
       "public": true,
@@ -341,19 +341,19 @@
         },
         {
           "src": "assets/thumbnails/tagmaker-06.webp",
-          "caption": "肩書きや企画、来てほしい人を入力"
-        },
-        {
-          "src": "assets/thumbnails/tagmaker-04.webp",
           "caption": "候補から除外する言葉を指定"
         },
         {
-          "src": "assets/thumbnails/tagmaker-05.webp",
+          "src": "assets/thumbnails/tagmaker-04.webp",
           "caption": "絵文字の上限を5つに設定"
         },
         {
+          "src": "assets/thumbnails/tagmaker-05.webp",
+          "caption": "直したいタグの横にある「編集」を選びます"
+        },
+        {
           "src": "assets/thumbnails/tagmaker-07.webp",
-          "caption": "気になる1件だけ再作成。元に戻すこともできます"
+          "caption": "文字数と絵文字の数を見ながら手入力"
         },
         {
           "src": "assets/thumbnails/tagmaker-08.webp",
@@ -365,7 +365,7 @@
         },
         {
           "src": "assets/thumbnails/tagmaker-10.webp",
-          "caption": "保存リストでも1件ずつ再作成・コピー"
+          "caption": "保存リストでも1件ずつ編集・再作成・コピー"
         }
       ],
       "thumbnailDemo": true
