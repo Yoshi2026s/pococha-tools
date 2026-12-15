@@ -321,7 +321,7 @@
       "id": "tagmaker",
       "icon": "🏷️",
       "name": "ポコタグメーカー",
-      "description": "キーワードから配信タグ・連発コメの候補を絵文字つきで自動生成",
+      "description": "配信タグから＃と空白を除き、1件ずつコピー。直近5分のコピー履歴やコメント用の一括コピーにも対応",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
       "public": true,
@@ -329,43 +329,43 @@
       "previews": [
         {
           "src": "assets/thumbnails/tagmaker-demo-01.webp",
-          "caption": "愛称と好きなものを入力"
+          "caption": "用途を選んでタグの付け方を確認"
         },
         {
           "src": "assets/thumbnails/tagmaker-demo-02.webp",
-          "caption": "肩書き・企画・来てほしい人"
+          "caption": "タグを付けられる人と5分のルール"
         },
         {
           "src": "assets/thumbnails/tagmaker-03.webp",
-          "caption": "除外する言葉と候補数の設定"
+          "caption": "愛称と好きなものの入力例"
         },
         {
           "src": "assets/thumbnails/tagmaker-06.webp",
-          "caption": "候補の数と文字数を設定"
+          "caption": "肩書きや企画、来てほしい人を入力"
         },
         {
           "src": "assets/thumbnails/tagmaker-04.webp",
-          "caption": "絵文字付きのタグ候補"
+          "caption": "候補から除外する言葉を指定"
         },
         {
           "src": "assets/thumbnails/tagmaker-05.webp",
-          "caption": "コピーしたタグの確認"
+          "caption": "候補数と絵文字、文字数の目安を選択"
         },
         {
           "src": "assets/thumbnails/tagmaker-07.webp",
-          "caption": "15文字以内のハッシュタグ"
+          "caption": "候補を選んで1件ずつコピー"
         },
         {
           "src": "assets/thumbnails/tagmaker-08.webp",
-          "caption": "朝の雑談配信の例"
+          "caption": "コピーからの経過時間を確認"
         },
         {
           "src": "assets/thumbnails/tagmaker-09.webp",
-          "caption": "別パターンを作成"
+          "caption": "記号の＃や空白を除いた候補"
         },
         {
           "src": "assets/thumbnails/tagmaker-10.webp",
-          "caption": "入力例から始める"
+          "caption": "コメント・メモ用に切り替えてまとめてコピー"
         }
       ],
       "thumbnailDemo": true
