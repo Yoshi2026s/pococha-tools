@@ -321,7 +321,7 @@
       "id": "tagmaker",
       "icon": "🏷️",
       "name": "ポコタグメーカー",
-      "description": "配信タグから＃と空白を除き、1件ずつコピー。「次をコピー」で順番に選べます。まとめてコピーもできます。",
+      "description": "スマホで配信タグを作成。画面下のボタンで入力と候補を行き来しながら、1件ずつコピーできます。",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
       "public": true,
@@ -329,7 +329,7 @@
       "previews": [
         {
           "src": "assets/thumbnails/tagmaker-demo-01.webp",
-          "caption": "キーワードの入力画面"
+          "caption": "画面下のボタンで設定やタグ作成へ"
         },
         {
           "src": "assets/thumbnails/tagmaker-demo-02.webp",
@@ -357,7 +357,7 @@
         },
         {
           "src": "assets/thumbnails/tagmaker-08.webp",
-          "caption": "コピー済みの候補にチェックを表示"
+          "caption": "コピー済みの候補は番号がチェックに変化"
         },
         {
           "src": "assets/thumbnails/tagmaker-09.webp",
