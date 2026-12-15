@@ -34,7 +34,7 @@ const files = {
     "unit-combat-effects.js": "jgtqkOeZlA2Xk7HAEuQQdbcvppDct1Wf91lr2gXo2LM="
   },
   "tagmaker": {
-    "index.html": "e0eXZyfvSKSZQm3HW1ADSR2nCHT56flZ/zV9nJEB0BI="
+    "index.html": "LZS2z2WnP7qRPnlsiY9UYoIFjY1TXKgSoEGVHXtPneY="
   }
 };
 const id = document.body.dataset.tool;
@@ -49,7 +49,10 @@ async function source(file) {
   if (!response.ok) throw Error();
   const bytes = await response.arrayBuffer();
   const hash = await crypto.subtle.digest('SHA-256', bytes);
-  if (btoa(String.fromCharCode(...new Uint8Array(hash))) !== files[id][file]) throw Error();
+  const actual = btoa(String.fromCharCode(...new Uint8Array(hash)));
+  // Keep the previous verified page usable while the private origin rolls over.
+  const previous = id === 'tagmaker' && file === 'index.html' && actual === 'e0eXZyfvSKSZQm3HW1ADSR2nCHT56flZ/zV9nJEB0BI=';
+  if (actual !== files[id][file] && !previous) throw Error();
   return new TextDecoder().decode(bytes);
 }
 
