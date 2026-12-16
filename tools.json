@@ -526,6 +526,59 @@
           "caption": "中断したゲームの再開"
         }
       ]
+    },
+    {
+      "id": "daily-items",
+      "icon": "🎁",
+      "name": "デイリーアイテム集計機",
+      "description": "ランキングのスクショから名前と個数を読み取り、本アカとサブをまとめて集計できます。",
+      "category": "配信・応援",
+      "url": "https://yoshi1012-daily-items.freefreelife2000.chatgpt.site/",
+      "public": false,
+      "ownerOnly": true,
+      "thumbnail": "assets/thumbnails/daily-items-01.webp",
+      "previews": [
+        {
+          "src": "assets/thumbnails/daily-items-01.webp",
+          "caption": "スクショを選ぶ"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-02.webp",
+          "caption": "複数画像を取り込む"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-03.webp",
+          "caption": "読み取った行の一覧"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-04.webp",
+          "caption": "本アカとサブを照合"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-05.webp",
+          "caption": "名前・順位・個数の修正"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-06.webp",
+          "caption": "サブをまとめて選ぶ"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-07.webp",
+          "caption": "元の画像と一括確認"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-08.webp",
+          "caption": "合算ランキング"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-09.webp",
+          "caption": "アカウント別の内訳"
+        },
+        {
+          "src": "assets/thumbnails/daily-items-10.webp",
+          "caption": "本アカとサブの名簿"
+        }
+      ]
     }
   ]
 }
