@@ -321,7 +321,7 @@
       "id": "tagmaker",
       "icon": "🏷️",
       "name": "ポコタグメーカー",
-      "description": "配信タグを1件ずつ編集・コピー。コピー済みのタグは緑色で表示。端末のブラウザに各50件、最大5リスト保存できます。",
+      "description": "タグ欄を押してその場で編集。1件ずつコピーできます。コピー済みのタグは緑色で表示。端末のブラウザに各50件、最大5リスト保存できます。",
       "category": "配信・応援",
       "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
       "public": true,
@@ -349,7 +349,7 @@
         },
         {
           "src": "assets/thumbnails/tagmaker-05.webp",
-          "caption": "直したいタグの横にある「編集」を選びます"
+          "caption": "直したいタグの欄を押すと、その場で編集できます"
         },
         {
           "src": "assets/thumbnails/tagmaker-07.webp",
