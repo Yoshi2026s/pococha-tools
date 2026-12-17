@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/yoshi-tools-apple-180.png">
 <link rel="manifest" href="site.webmanifest?v=3">
-<link rel="icon" href="assets/icons/yoshi-tools-32.png" type="image/png" sizes="32x32"><link rel="stylesheet" href="style.css?v=11"><script src="app.js?v=12" defer></script>
+<link rel="icon" href="assets/icons/yoshi-tools-32.png" type="image/png" sizes="32x32"><link rel="stylesheet" href="style.css?v=12"><script src="app.js?v=13" defer></script>
 <script data-goatcounter="https://yoshi1012-tools.goatcounter.com/count" async src="https://gc.zgo.at/count.v5.js" crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"></script>
 <script src="/pococha-tools/goatcounter-site-visit.js" defer></script>
 </head>
@@ -25,9 +25,17 @@
     <p><strong>ご自身の責任でご利用ください。</strong></p>
   </div>
 </aside>
-<section id="tools" class="tools-section" aria-labelledby="tools-title"><div class="section-heading"><div><h2 id="tools-title">ツール一覧<span id="count" class="count" aria-live="polite"></span></h2></div><p>画像をタップで拡大<span class="gallery-swipe-hint">・左右にスワイプで切り替え</span></p></div>
+<section id="tools" class="tools-section" aria-labelledby="tools-title"><div class="section-heading"><div><h2 id="tools-title" tabindex="-1">ツール一覧<span id="count" class="count" aria-live="polite"></span></h2></div><p>画像をタップで拡大<span class="gallery-swipe-hint">・左右にスワイプで切り替え</span></p></div>
 <div class="toolbar"><div class="search-row"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="ツール名・用途で検索" placeholder="ツールを検索" enterkeyhint="search" autocomplete="off"></label><label class="jump"><span class="sr-only">ツールへ直接移動</span><select id="tool-jump" aria-label="ツールへ直接移動"><option value="">ツールへ移動</option></select></label></div><div class="filters" role="group" aria-label="カテゴリで絞り込み"><button type="button" class="filter active" aria-pressed="true" data-category="すべて">すべて</button><button type="button" class="filter" aria-pressed="false" data-category="配信・応援">配信・応援</button><button type="button" class="filter" aria-pressed="false" data-category="調べる">調べる</button><button type="button" class="filter" aria-pressed="false" data-category="遊ぶ">遊ぶ</button></div></div>
-<p id="status" class="status" role="status">ツールを読み込んでいます…</p><div id="grid" class="grid"></div><button id="retry" class="secondary" hidden>もう一度読み込む</button><noscript><p>ツール一覧の表示にはJavaScriptを有効にしてください。</p></noscript>
+<div class="list-message">
+  <p id="status" class="status" role="status">ツールを読み込んでいます…</p>
+  <button id="retry" type="button" class="secondary" hidden>もう一度読み込む</button>
+</div>
+<div id="empty-results" class="list-message" hidden>
+  <p class="status">条件に合うツールがありません。</p>
+  <button id="clear-filters" type="button" class="secondary">絞り込みを解除</button>
+</div>
+<div id="grid" class="grid"></div><noscript><p>ツール一覧の表示にはJavaScriptを有効にしてください。</p></noscript>
 </section>
 <aside class="note"><span aria-hidden="true">♡</span><div><p>画像をタップすると拡大できます。左右にスワイプして、いろいろな画面を見てみよう。名前・記録は架空のデモデータです。</p></div></aside>
 </main><footer class="wrap footer"><p>作成・管理　Yoshi1012</p><p>Pococha非公式のツール・ゲーム集です。</p><p>来訪者統計にGoatCounterを使用し、重複集計を防ぐため最終訪問日をブラウザーに保存します。</p></footer>

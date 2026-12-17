@@ -1,6 +1,8 @@
 'use strict';
 const grid = document.querySelector('#grid');
 const status = document.querySelector('#status');
+const retry = document.querySelector('#retry');
+const emptyResults = document.querySelector('#empty-results');
 const search = document.querySelector('#search');
 const jump = document.querySelector('#tool-jump');
 const dialog = document.querySelector('#preview-dialog');
@@ -16,13 +18,18 @@ const sameOriginIds = new Set(['coin','tagmaker','meter','railway','wars']);
 const catalogIds = new Map([['challenge','answers'], ['library','comments-library']]);
 const catalogUrl = 'https://pococha-comment-access.freefreelife2000.chatgpt.site/api/catalog';
 let requestNumber = 0;
-async function readVisibility(url) {
+async function readJson(url, timeoutMs) {
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), 5000);
+  const timer = setTimeout(() => timeout.abort(), timeoutMs);
   try {
     const response = await fetch(url, {cache:'no-store', credentials:'omit', redirect:'error', signal:timeout.signal});
-    if (!response.ok) return null;
-    const result = await response.json();
+    if (!response.ok) throw new Error();
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+async function readVisibility(url) {
+  try {
+    const result = await readJson(url, 5000);
     if (url === catalogUrl) {
       const flags = new Map();
       for (const item of result.tools) {
@@ -32,7 +39,6 @@ async function readVisibility(url) {
     }
     return Array.isArray(result.visible) ? new Set(result.visible) : null;
   } catch { return null; }
-  finally { clearTimeout(timer); }
 }
 let category = 'すべて';
 const galleryObservers = [];
@@ -204,13 +210,42 @@ function makePreview(tool, eager) {
   update(0); return preview;
 }
 
+function showAccess(tool, title, footer) {
+  title.replaceChildren();
+  footer.replaceChildren();
+  if (tool.public === true && !tool.ownerOnly) {
+    const link = document.createElement('a');
+    link.href = tool.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = tool.name;
+    link.setAttribute('aria-label', `${tool.name}（新しいタブで開く）`);
+    title.append(link);
+
+    const bottom = link.cloneNode(false);
+    bottom.className = 'card-bottom';
+    bottom.setAttribute('aria-label', `${tool.name}を開く（新しいタブ）`);
+    const label = document.createElement('span'); label.textContent = 'ツールを開く';
+    const arrow = document.createElement('span'); arrow.textContent = '↗'; arrow.setAttribute('aria-hidden', 'true');
+    bottom.append(label, arrow);
+    footer.append(bottom);
+  } else {
+    title.textContent = tool.name;
+    const notice = document.createElement('span');
+    notice.className = 'card-bottom private-notice';
+    notice.textContent = tool.unknown ? '配信状態を確認できません' : tool.ownerOnly === true ? '現在非公開' : 'リンク停止中';
+    footer.append(notice);
+  }
+}
+
 function render() {
+  if (!tools.length) return;
   galleryObservers.splice(0).forEach(observer => observer.disconnect());
   grid.replaceChildren();
   const query = normalized(search.value.trim());
   const visible = listedTools().filter(t => (category === 'すべて' || t.category === category) && normalized(t.name + t.description + t.category).includes(query));
   document.querySelector('#count').textContent = `${visible.length}件`;
-  status.textContent = visible.length ? '' : '表示できるツールがありません。カテゴリや検索条件を変えてみてください。';
+  emptyResults.hidden = visible.length > 0;
   for (const tool of visible) {
     const card = document.createElement('article');
     card.className = 'card'; card.dataset.id = tool.id;
@@ -224,66 +259,82 @@ function render() {
     top.append(icon, title, badge);
     const desc = document.createElement('p'); desc.textContent = tool.description;
     const footer = document.createElement('div'); footer.className = 'card-footer';
-    if (tool.public === true && !tool.ownerOnly) {
-      const link = document.createElement('a');
-      link.href = tool.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = tool.name;
-      link.setAttribute('aria-label', `${tool.name}（新しいタブで開く）`);
-      title.append(link);
-
-      const bottom = link.cloneNode(false);
-      bottom.className = 'card-bottom';
-      bottom.setAttribute('aria-label', `${tool.name}を開く（新しいタブ）`);
-      const label = document.createElement('span'); label.textContent = 'ツールを開く';
-      const arrow = document.createElement('span'); arrow.textContent = '↗'; arrow.setAttribute('aria-hidden', 'true');
-      bottom.append(label, arrow);
-      footer.append(bottom);
-    } else {
-      title.textContent = tool.name;
-      const notice = document.createElement('span');
-      notice.className = 'card-bottom private-notice';
-      notice.textContent = tool.unknown ? '配信状態を確認できません' : tool.ownerOnly === true ? '現在非公開' : 'リンク停止中';
-      footer.append(notice);
-    }
+    showAccess(tool, title, footer);
     content.append(top, desc);
     card.append(content, preview, footer);
     grid.append(card);
   }
 }
-async function load() {
-  if (dialog.open) dialog.close();
-  galleryObservers.splice(0).forEach(observer => observer.disconnect());
-  tools = []; grid.replaceChildren(); updateJump();
-  document.querySelector('#count').textContent = '';
-  document.querySelector('#retry').hidden = true;
+function withVisibility(tool, visible, catalog) {
+  if (catalogIds.has(tool.id)) {
+    const enabled = catalog?.get(catalogIds.get(tool.id));
+    return {...tool, public:enabled === true, ownerOnly:enabled === false, unknown:enabled == null};
+  }
+  const sameOrigin = sameOriginIds.has(tool.id);
+  if (!visible || !visible.has(tool.id) || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(tool.id)) {
+    return {...tool, public:false, ownerOnly:true, unknown:!visible};
+  }
+  return {...tool, public:true, ownerOnly:false, unknown:false, url:sameOrigin ? tool.url : delivery + '/' + tool.id + '/'};
+}
+
+async function readTools() {
+  const data = await readJson('tools.json?t=' + Date.now(), 10000);
+  if (!Array.isArray(data.tools) || !data.tools.length || data.tools.some(t => !t?.id || !t.name)) throw new Error();
+  return data.tools;
+}
+
+async function load(retrying = false) {
   const current = ++requestNumber;
-  const visibility = Promise.all([readVisibility(delivery + '/status'), readVisibility(catalogUrl)]);
-  status.textContent = 'ツールを読み込んでいます…';
+  const partial = retrying && tools.length > 0;
+  if (!partial) {
+    if (dialog.open) dialog.close();
+    galleryObservers.splice(0).forEach(observer => observer.disconnect());
+    tools = []; grid.replaceChildren(); updateJump();
+    document.querySelector('#count').textContent = '';
+    emptyResults.hidden = true;
+  }
+  // Keep the retry control focusable while the request is pending.
+  retry.hidden = !retrying;
+  retry.setAttribute('aria-disabled', 'true');
+  status.textContent = partial ? '配信状態を確認しています…' : 'ツールを読み込んでいます…';
   try {
-    const response = await fetch(`tools.json?t=${Date.now()}`, {cache:'no-store'});
-    if (!response.ok) throw new Error();
-    const data = await response.json();
-    if (!Array.isArray(data.tools)) throw new Error();
-    const [visible, catalog] = await visibility;
+    const pending = tools.filter(tool => tool.unknown);
+    const checkDelivery = !partial || pending.some(t => !catalogIds.has(t.id));
+    const checkCatalog = !partial || pending.some(t => catalogIds.has(t.id));
+    const [data, visible, catalog] = await Promise.all([
+      partial ? tools : readTools(),
+      checkDelivery ? readVisibility(delivery + '/status') : null,
+      checkCatalog ? readVisibility(catalogUrl) : null
+    ]);
     if (current !== requestNumber) return;
-    tools = data.tools.map(tool => {
-      if (catalogIds.has(tool.id)) {
-        const enabled = catalog?.get(catalogIds.get(tool.id));
-        return {...tool, public:enabled === true, ownerOnly:enabled === false, unknown:enabled == null};
-      }
-      const sameOrigin = sameOriginIds.has(tool.id);
-      if (!visible || !visible.has(tool.id) || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(tool.id)) {
-        return {...tool, public:false, ownerOnly:true, unknown:!visible};
-      }
-      return {...tool, public:true, ownerOnly:false, url:sameOrigin ? tool.url : delivery + '/' + tool.id + '/'};
+    // Apply fresh decisions for the whole source, including any newly private tools.
+    tools = data.map(tool => {
+      const checked = catalogIds.has(tool.id) ? checkCatalog : checkDelivery;
+      return checked ? withVisibility(tool, visible, catalog) : tool;
     });
-    updateJump(); render();
+    if (partial) {
+      // Only update affected actions. A photo may be open or a filter changed during retry.
+      tools.forEach((tool, index) => {
+        const previous = data[index];
+        if (previous.public === tool.public && previous.unknown === tool.unknown) return;
+        const card = document.getElementById('tool-' + tool.id);
+        if (card) showAccess(tool, card.querySelector('h3'), card.querySelector('.card-footer'));
+      });
+    } else {
+      updateJump(); render();
+    }
+    const missing = tools.filter(tool => tool.unknown).length;
+    status.textContent = missing ? missing + '件の配信状態を確認できませんでした。' : '';
+    if (!missing && document.activeElement === retry) document.querySelector('#tools-title').focus();
+    retry.hidden = !missing;
+    retry.textContent = '配信状態を再確認';
   } catch {
     if (current !== requestNumber) return;
     status.textContent = 'ツール一覧を読み込めませんでした。通信を確認して、もう一度お試しください。';
-    document.querySelector('#retry').hidden = false;
+    retry.textContent = 'もう一度読み込む';
+    retry.hidden = false;
+  } finally {
+    if (current === requestNumber) retry.removeAttribute('aria-disabled');
   }
 }
 function updateJump() {
@@ -319,6 +370,12 @@ document.querySelectorAll('.filter').forEach(button => button.addEventListener('
   render();
 }));
 search.addEventListener('input', render);
-document.querySelector('#retry').addEventListener('click', load);
+document.querySelector('#clear-filters').addEventListener('click', () => {
+  search.value = ''; setCategory('すべて'); render();
+  search.focus();
+});
+retry.addEventListener('click', () => {
+  if (!retry.hasAttribute('aria-disabled')) load(true);
+});
 window.addEventListener('pageshow', event => { if (event.persisted) load(); });
 load();
