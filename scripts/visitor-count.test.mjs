@@ -7,7 +7,7 @@ const code=readFileSync(new URL('../visitor-count.js',import.meta.url),'utf8');
 const hub='https://yoshi2026s.github.io/pococha-tools/';
 const play='https://yoshi1012-play.freefreelife2000.chatgpt.site/';
 const paths={coin:hub+'run/coin/',wars:hub+'run/wars/',railway:hub+'run/railway/',tagmaker:hub+'tag-maker/',
-  quest:play+'quest/',town:play+'town/',log:play+'log/'};
+  quest:play+'sun/',town:play+'town/',log:play+'log/'};
 
 async function open(id,opts={}) {
   const calls=[],events={},saved=opts.storage||new Map();

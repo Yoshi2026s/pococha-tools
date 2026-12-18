@@ -6,7 +6,7 @@
   const gateway = 'https://yoshi1012-play.freefreelife2000.chatgpt.site/';
   const pages = {
     coin: hub+'run/coin/', railway: hub+'run/railway/', wars: hub+'run/wars/',
-    tagmaker: hub+'tag-maker/', quest: gateway+'quest/', town: gateway+'town/',
+    tagmaker: hub+'tag-maker/', quest: gateway+'sun/', town: gateway+'town/',
     log: gateway+'log/'
   };
   const page = location.origin + location.pathname;
