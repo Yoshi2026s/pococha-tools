@@ -39,7 +39,7 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 - 📊 ポコメーター番長: https://yoshi2026s.github.io/poco-meter/
 - 📝 ぽこチャレ先生: https://pococha-challenge.freefreelife2000.chatgpt.site/
 - 💬 ポコ図鑑: https://pococha-comment-library.freefreelife2000.chatgpt.site/
-- 🎮 ポコチャクエスト: 本人限定（管理画面から開く）
+- 🎮 スマホクエスト: 本人限定（管理画面から開く）
 - 🚃 ポコチャ電鉄: https://yoshi2026s.github.io/pococha-tools/run/railway/
 - 📒 ポコログ: 本人限定（管理画面から開く）
 - 🏷️ ポコタグメーカー: https://yoshi2026s.github.io/pococha-tools/tag-maker/ （起動ページのみ同梱）
@@ -60,7 +60,7 @@ Playwright と Chromium が使える環境では `node scripts/check-list-recove
 
 ### プライバシーに配慮した撮影
 
-ポコチャクエストとポコチャ電鉄の画像はタイトルではなく、ローカルの実ゲームを新規プレイして撮影した画面です。主人公・ヒロイン・プレイヤー・CPUは架空名で設定しています。ポコログは同じ実UIに架空の配信者名・応援者名と合成サンプル数値を入れて撮影しています。元ツールの共有データは読み書きしていません。
+スマホクエストとポコチャ電鉄の画像はタイトルではなく、ローカルの実ゲームを新規プレイして撮影した画面です。主人公・ヒロイン・プレイヤー・CPUは架空名で設定しています。ポコログは同じ実UIに架空の配信者名・応援者名と合成サンプル数値を入れて撮影しています。元ツールの共有データは読み書きしていません。
 
 該当カードには「架空名のデモ画面」と表示します。個人名のないメーター・解答・図鑑の画像も目視確認しています。撮影用のローカルソースはこの公開リポジトリには含めません。画像差し替え時は新しいファイル名も使い、閲覧者が古い画像を継続表示しにくくしています。
 
