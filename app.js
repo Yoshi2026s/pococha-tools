@@ -274,7 +274,7 @@ function withVisibility(tool, visible, catalog) {
   if (!visible || !visible.has(tool.id) || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(tool.id)) {
     return {...tool, public:false, ownerOnly:true, unknown:!visible};
   }
-  return {...tool, public:true, ownerOnly:false, unknown:false, url:sameOrigin ? tool.url : delivery + '/' + tool.id + '/'};
+  return {...tool, public:true, ownerOnly:false, unknown:false, url:sameOrigin ? tool.url : delivery + '/' + (tool.id === 'quest' ? 'sun' : tool.id) + '/'};
 }
 
 async function readTools() {

@@ -159,53 +159,53 @@
     {
       "id": "quest",
       "icon": "🎮",
-      "name": "スマホクエスト",
-      "description": "配信をテーマに全国を旅するドット絵RPG",
+      "name": "スマホクエスト ～最後の太陽炉～",
+      "description": "凍った村から空の都へ。妹と二人、熱と光で未来を選ぶ冒険RPG",
       "category": "遊ぶ",
       "url": "https://yoshi1012-quest.freefreelife2000.chatgpt.site/",
       "public": false,
-      "thumbnail": "assets/thumbnails/quest-demo.webp",
+      "thumbnail": "assets/thumbnails/quest-sun-title.webp",
       "thumbnailDemo": true,
       "previews": [
         {
-          "src": "assets/thumbnails/quest-01.webp",
-          "caption": "街での探索"
+          "src": "assets/thumbnails/quest-sun-01.webp",
+          "caption": "焚き火を守る"
         },
         {
-          "src": "assets/thumbnails/quest-battle-monsters.webp",
-          "caption": "モンスター2体との戦闘"
+          "src": "assets/thumbnails/quest-sun-02.webp",
+          "caption": "凍った村で手がかり探し"
         },
         {
-          "src": "assets/thumbnails/quest-battle-training.webp",
-          "caption": "実技チャレンジの戦闘"
+          "src": "assets/thumbnails/quest-sun-03.webp",
+          "caption": "雪道の霜狼と戦う"
         },
         {
-          "src": "assets/thumbnails/quest-04.webp",
-          "caption": "街外の冒険"
+          "src": "assets/thumbnails/quest-sun-04.webp",
+          "caption": "貨物気球の空中戦"
         },
         {
-          "src": "assets/thumbnails/quest-05.webp",
-          "caption": "全国の旅の地図"
+          "src": "assets/thumbnails/quest-sun-05.webp",
+          "caption": "整備口の合言葉"
         },
         {
-          "src": "assets/thumbnails/quest-06.webp",
-          "caption": "持ち物と回復アイテム"
+          "src": "assets/thumbnails/quest-sun-06.webp",
+          "caption": "蒸気炉の番竜と戦う"
         },
         {
-          "src": "assets/thumbnails/quest-07.webp",
-          "caption": "装備の提案と比較"
+          "src": "assets/thumbnails/quest-sun-07.webp",
+          "caption": "空と地上に熱を届ける"
         },
         {
-          "src": "assets/thumbnails/quest-08.webp",
-          "caption": "戦闘メンバーの編成"
+          "src": "assets/thumbnails/quest-sun-08.webp",
+          "caption": "氷の時計塔に挑む"
         },
         {
-          "src": "assets/thumbnails/quest-09.webp",
-          "caption": "ペットの同行・状態"
+          "src": "assets/thumbnails/quest-sun-09.webp",
+          "caption": "ミナと波紋の合図"
         },
         {
-          "src": "assets/thumbnails/quest-10.webp",
-          "caption": "冒険の目標と依頼"
+          "src": "assets/thumbnails/quest-sun-10.webp",
+          "caption": "仲間の編成と炉心部品"
         }
       ],
       "ownerOnly": true
