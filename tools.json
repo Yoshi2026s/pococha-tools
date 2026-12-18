@@ -159,8 +159,8 @@
     {
       "id": "quest",
       "icon": "🎮",
-      "name": "ポコチャクエスト",
-      "description": "Pocochaを題材にしたRPGで遊べる",
+      "name": "スマホクエスト",
+      "description": "配信をテーマに全国を旅するドット絵RPG",
       "category": "遊ぶ",
       "url": "https://yoshi1012-quest.freefreelife2000.chatgpt.site/",
       "public": false,
