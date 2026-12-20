@@ -1,6 +1,6 @@
 const files = {
   "coin": {
-    "index.html": "zGeB37SoMl04CFKpRjyha4b1lKRCoNC14J3DJRN9Vxk="
+    "index.html": "ZpRmq4donezBHluzKsPldVGTn1ytfGxXbvjAk4QpRLI="
   },
   "tagmaker": {
     "index.html": "mTOwixIgHRWb/9fuTJMCFbFulJM//LD42ayM57wEhnM="
