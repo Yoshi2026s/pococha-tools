@@ -51,6 +51,8 @@ Pococha非公式のファン制作ツール集です。
 
 Playwright と Chromium が使える環境では `node scripts/check-list-recovery.cjs` で一覧の通信失敗・再試行・絞り込み解除を確認できます。WebKit の場合は末尾に `webkit` を指定します。通信はすべて模擬します。
 
+配信窓口に置く予定の coin・tagmaker の HTML が手元にある場合は `node scripts/check-launch-mobile.cjs <coin.html> <tagmaker.html> [chromium|webkit] [画面保存先]` で、iPhone 幅の一覧（7件・リンク先・48px）、照合値の一致、coin の公式ホスト判定と保存の再読み込み、tagmaker のアイコンを確認できます。外部への通信はすべて遮断し、計測も送信しません。
+
 ## 画面サムネイルとスマートフォン表示
 
 各カードに公開ツールの画面を表示します。画像は `assets/thumbnails/` のWebPで、撮影時の静止画です。表示中の実績や日時をリアルタイムに示すものではありません。差し替え時は画像ファイルとtools.jsonのthumbnailを更新します。非公開時も参考写真は表示されます。
