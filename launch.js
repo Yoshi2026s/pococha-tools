@@ -1,7 +1,4 @@
 const files = {
-  "coin": {
-    "index.html": "zGeB37SoMl04CFKpRjyha4b1lKRCoNC14J3DJRN9Vxk="
-  },
   "railway": {
     "firebase-config.js": "ZJJuqjZay7oW5Gz2z7YHKP5XykKDpuZKWaI1fYfCigs=",
     "index.html": "s5kpvl8uw8UJPFdGqSuWqiL1ETfedGU6aSXpZqvlZCs=",
@@ -32,9 +29,6 @@ const files = {
     "unit-art.js": "/vHUbZXT0QkkJon9okxeUcuL/mIcHJurniPEw8eQ4I8=",
     "unit-combat-effects.css": "KxFNGugKkQJVkurU0IwXjWWsNsYLrugCNvWRqAFu4xo=",
     "unit-combat-effects.js": "jgtqkOeZlA2Xk7HAEuQQdbcvppDct1Wf91lr2gXo2LM="
-  },
-  "tagmaker": {
-    "index.html": "mTOwixIgHRWb/9fuTJMCFbFulJM//LD42ayM57wEhnM="
   }
 };
 const id = document.body.dataset.tool;
@@ -50,9 +44,7 @@ async function source(file) {
   const bytes = await response.arrayBuffer();
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   const actual = btoa(String.fromCharCode(...new Uint8Array(hash)));
-  // Keep the previous verified page usable while the private origin rolls over.
-  const previous = id === 'tagmaker' && file === 'index.html' && actual === 'kHQM42zwuYZlcuq8O/PYuzQkIOJpaYbmj2vwTsCJG9o=';
-  if (actual !== files[id][file] && !previous) throw Error();
+  if (actual !== files[id]?.[file]) throw Error();
   return new TextDecoder().decode(bytes);
 }
 
@@ -72,13 +64,6 @@ async function artLibrary(kind) {
 
 async function launch() {
   let html = await source('index.html');
-  if (id === 'coin') {
-    // Keep both historical URLs independent, including explicit index.html.
-    const key = "'pococha-rights-v13:'+location.pathname";
-    if (!html.includes(key)) throw Error();
-    const suffix = location.pathname.endsWith('/index.html') ? 'index.html' : '';
-    html = html.replace(key, "'pococha-rights-v13:/pococha-coin-calculator/" + suffix + "'");
-  }
   if (id === 'wars' || id === 'railway') {
     const blobs = new Map(id === 'wars' ? await Promise.all(['map','scene'].map(artLibrary)) : []);
     html = html.replace(/<head>/i, '<head><base href="' + base + '">');

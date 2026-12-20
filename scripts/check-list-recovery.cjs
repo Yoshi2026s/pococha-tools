@@ -11,16 +11,16 @@ async function check(browser) {
   const calls = {status: 0, catalog: 0, list: 0};
   let failList = true;
   let failStatus = true;
-  let catalog = [{id: 'answers', enabled: true}];
+  let visible = ['wars'];
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/status') {
       calls.status++;
-      return failStatus ? route.fulfill({status: 503}) : route.fulfill({json: {visible: ['meter']}});
+      return failStatus ? route.fulfill({status: 503}) : route.fulfill({json: {visible}});
     }
     if (url.pathname === '/api/catalog') {
       calls.catalog++;
-      return route.fulfill({json: {tools: catalog}});
+      return route.fulfill({json: {tools: []}});
     }
     if (url.origin !== new URL(base).origin) return route.abort();
     if (url.pathname === '/tools.json') {
@@ -36,7 +36,8 @@ async function check(browser) {
   const focus = () => page.evaluate(() => document.activeElement.id);
   await page.goto(base);
   await retry.waitFor();
-  await page.fill('#search', 'メーター');
+  assert.equal(await page.locator('.filter').count(), 0);
+  await page.fill('#search', 'ウォーズ');
   assert.equal(await page.isVisible('#empty-results'), false);
   await retry.press('Enter');
   await idle();
@@ -45,35 +46,29 @@ async function check(browser) {
   await retry.press('Enter');
   await idle();
   assert.equal(await page.locator('.card').count(), 1);
-  assert.equal(await page.locator('#tool-meter a').count(), 0);
+  assert.equal(await page.locator('#tool-wars a').count(), 0);
   assert.equal(await retry.innerText(), '配信状態を再確認');
 
-  // A partial catalog becomes complete, revoking an earlier permission.
-  catalog = [{id: 'answers', enabled: false}, {id: 'comments-library', enabled: true}];
-  await page.fill('#search', '');
-  assert.equal(await page.locator('#tool-challenge a.card-bottom').count(), 1);
-  await retry.press('Enter');
-  await idle();
-  assert.equal(await page.locator('#tool-challenge a').count(), 0);
-  assert.equal(await page.locator('#tool-library a.card-bottom').count(), 1);
-
-  await page.fill('#search', 'めーたー');
+  await page.fill('#search', 'うぉーず');
   await page.locator('.gallery-arrow').last().click();
   const before = {...calls};
   failStatus = false;
   await retry.evaluate(button => { button.focus(); button.click(); button.click(); });
   await idle();
   assert.deepEqual(calls, {...before, status: before.status + 1});
+  assert.equal(calls.catalog, 0);
   assert.equal(await focus(), 'tools-title');
   assert.equal(await retry.isHidden(), true);
-  assert.equal(await page.inputValue('#search'), 'めーたー');
+  assert.equal(await page.inputValue('#search'), 'うぉーず');
   assert.match(await page.innerText('.gallery-count'), /^2 /);
-  assert.equal(await page.locator('#tool-meter a.card-bottom').count(), 1);
-  await page.click('[data-category="遊ぶ"]');
+  assert.equal(await page.locator('#tool-wars a.card-bottom').count(), 1);
+  assert.equal(await page.innerText('#tool-wars a.card-bottom'), 'ゲームを開く\n↗');
+  await page.fill('#search', '該当なし');
   await page.tap('#clear-filters');
   assert.equal(await focus(), 'search');
   assert.equal(await page.locator('.card').count(), tools.length);
-  assert.equal(await page.locator('a.card-bottom').count(), 2);
+  assert.equal(await page.locator('a.card-bottom').count(), 1);
+  assert.equal(await page.locator('.hub-move a').getAttribute('href'), 'https://yoshi2027s.github.io/');
 }
 
 (async () => {

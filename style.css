@@ -191,12 +191,14 @@ a.card-bottom:hover { background: #8f2051; }
 .gallery-dots span { height: 5px; width: 5px; border-radius: 50%; background: #cdbdc4; }
 .gallery-dots span.active { width: 18px; border-radius: 4px; background: var(--pink); }
 .preview-unavailable::after { content: '画面を読み込めませんでした'; position: absolute; inset: 50% 0 auto; text-align: center; font-size: 13px; color: var(--muted); pointer-events: none; }
+.hub-move { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 0 0 16px; padding: 6px 14px; border-radius: 12px; background: #f4eee8; font-size: 15px; }
+.hub-move a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 700; color: inherit; }
 .note { display: flex; gap: 16px; align-items: center; background: #f4eee8; padding: 22px 26px; border-radius: 16px; margin-top: 28px; }
 .note > span { font-size: 34px; color: var(--pink); }
 .note strong { font-size: 14px; }
 .note p { margin: 5px 0 0; font-size: 13px; color: var(--muted); }
 .footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 30px max(30px, env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); }
-.footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+.footer a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; }
 .list-message { display: flex; align-items: center; flex-wrap: wrap; column-gap: 16px; }
 .list-message > * { margin: 0 0 12px; }
 .list-message button[aria-disabled=true] { cursor: progress; color: var(--muted); border-color: var(--line); }

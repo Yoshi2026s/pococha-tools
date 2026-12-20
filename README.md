@@ -1,10 +1,12 @@
-# 自作ツール置き場
+# ゲーム置き場
 
-Yoshi1012が管理するツールとゲームをまとめた、スマートフォン対応のリンク集です。
+Yoshi1012が管理する自作ゲームをまとめた、スマートフォン対応のリンク集です。ゲーム以外の自作ツールは [自作ツール置き場](https://yoshi2027s.github.io/)（Yoshi2027s/yoshi2027s.github.io）に移りました。
 
-公開先: https://yoshi2026s.github.io/pococha-tools/
+公開先: https://yoshi2026s.github.io/ （サイト直下。Yoshi2026s/yoshi2026s.github.io の index.html から、検索文字列やハッシュの有無にかかわらずこの一覧 https://yoshi2026s.github.io/pococha-tools/ へ転送します）
 
 管理画面: https://yoshi2026s.github.io/pococha-tools/admin.html
+
+旧URLの `run/coin/` と `tag-maker/` は、新しい自作ツール置き場への案内だけを表示します。
 
 ## 共同開発
 
@@ -18,7 +20,7 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 
 管理画面の「配信管理を開く」から本人のChatGPTアカウントで登録したツールを切り替えます。非公開時もタイトルと参考写真を残します。状態を取得できない場合は起動リンクを表示しません。「配信状態を再確認」で、取得できなかった配信元だけを再確認できます。検索条件や表示中の写真はそのままです。管理画面で設定を変えた場合は一覧を再読み込みしてください。
 
-ぽこチャレ先生とポコ図鑑は既存の認証・保存先と配信設定を使用します。その他のツールは yoshi1012-play の /status に従います。tools.json の public は配信許可の根拠にはなりません。本人用の保存先は一般用とは別です。一般向けポコログは端末内保存のみです。
+ゲームは yoshi1012-play の /status に従います。tools.json の public は配信許可の根拠にはなりません。本人用の保存先は一般用とは別です。一般向けポコログは端末内保存のみです。
 
 ## 非公開の意味
 
@@ -30,25 +32,18 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 - GitHub Pages の保存データを引き継ぐ場合は同じオリジンで起動します。配信元の公開用ファイルから SHA-256（Base64）を算出し、配信窓口の許可リストと launch.js の files を同じ版に更新します。HTML とスクリプトの不一致時は実行しません。メーターは専用リポジトリの配信手順を使用します。
 - 管理画面の操作はモックで検証します。旧配信を止める前に、匿名アクセスの拒否、起動、端末保存、再読み込みを確認してください。
 
-## ツール
+## ゲーム
 
-- 🪙 同額コイン計算機 https://yoshi2026s.github.io/pococha-tools/run/coin/
-- 🏘️ ポコタウン物語 本人限定（管理画面から開く）
 - 🗺️ スマホウォーズ https://yoshi2026s.github.io/pococha-tools/run/wars/
-
-- 📊 ポコメーター番長: https://yoshi2026s.github.io/poco-meter/
-- 📝 ぽこチャレ先生: https://pococha-challenge.freefreelife2000.chatgpt.site/
-- 💬 ポコ図鑑: https://pococha-comment-library.freefreelife2000.chatgpt.site/
-- 🎮 [スマホクエスト ～最後の太陽炉～](https://yoshi1012-play.freefreelife2000.chatgpt.site/sun/)（新版の開始時に旧版の冒険の記録はすべて削除されます）
 - 🚃 ポコチャ電鉄: https://yoshi2026s.github.io/pococha-tools/run/railway/
-- 📒 ポコログ: 本人限定（管理画面から開く）
-- 🏷️ ポコタグメーカー: https://yoshi2026s.github.io/pococha-tools/tag-maker/ （起動ページのみ同梱）
+- 🎮 [スマホクエスト ～最後の太陽炉～](https://yoshi1012-play.freefreelife2000.chatgpt.site/sun/)
+- 🏘️ ポコタウン物語 https://yoshi1012-play.freefreelife2000.chatgpt.site/town/
 
 ## ローカル確認
 
 リポジトリのフォルダで `python -m http.server 8000 --bind 127.0.0.1` を実行し、http://127.0.0.1:8000/ を開きます。JavaScriptが必要です。外部パッケージ・ビルド・サーバー側秘密鍵は不要です。
 
-Pococha非公式のファン制作ツール集です。
+Pococha非公式のファン制作ゲーム集です。
 
 Playwright と Chromium が使える環境では `node scripts/check-list-recovery.cjs` で一覧の通信失敗・再試行・絞り込み解除を確認できます。WebKit の場合は末尾に `webkit` を指定します。通信はすべて模擬します。
 
@@ -101,10 +96,10 @@ Playwright と Chromium が使える環境では `node scripts/check-list-recove
 
 ## 来訪者統計
 
-公開一覧用の GoatCounter（yoshi1012-tools）と各ツールの統計は独立しています。管理画面、タグメーカー、リンク先は一覧の集計に含みません。
+ゲーム置き場の一覧用 GoatCounter（yoshi1012-games）と各ゲームの統計は独立しています。一覧の計測は goatcounter-site-visit.js が https://yoshi2026s.github.io/pococha-tools/ でだけ読み込み、本人用・管理画面・開発プレビュー・テスト・埋め込みでは何も読み込まず送信もしません。yoshi1012-games は Yoshi がサイトを作成して所有を確認するまで送信を止めています（同ファイルの endpoint が null）。再開するときは endpoint を設定し、node --test scripts/site-visit.test.mjs を更新して実行します。管理画面とリンク先は一覧の集計に含みません。自作ツール置き場の一覧（yoshi1012-tools）とツールの統計は Yoshi2027s 側で集計します。
 
-同額コイン計算機、ポコチャ電鉄、スマホウォーズ、ポコタグメーカーは公開版の起動成功後に visitor-count.js を読み込みます。クエスト、ポコタウン物語、ポコログ、プロフィールは配信窓口の一般用HTMLだけに同じスクリプトを組み込みます。コードは各ツールの yoshi1012-<ID> です。公開状態を確認できない場合や本人用URLでは送信しません。ページ閲覧と、日本時間で同じブラウザーから1日1回の site-visitor-daily を別々に記録します。GoatCounterへは固定パスかイベント名のみを指定し、入力内容、ページ名、検索文字列、参照元、認証情報は渡しません。計測先には通常の通信情報が届きます。記録されるのは閲覧したブラウザーの概数で、保存領域や自動計測の制限により誤差があります。
+ポコチャ電鉄とスマホウォーズは公開版の起動成功後に visitor-count.js を読み込みます。クエストとポコタウン物語、自作ツール置き場（Yoshi2027s）に掲載しているポコログは、配信窓口の一般用HTMLだけに同じスクリプトを組み込みます。コードは各ツールの yoshi1012-<ID> です。公開状態を確認できない場合や本人用URLでは送信しません。ページ閲覧と、日本時間で同じブラウザーから1日1回の site-visitor-daily を別々に記録します。GoatCounterへは固定パスかイベント名のみを指定し、入力内容、ページ名、検索文字列、参照元、認証情報は渡しません。計測先には通常の通信情報が届きます。記録されるのは閲覧したブラウザーの概数で、保存領域や自動計測の制限により誤差があります。
 
-変更時は node --test scripts/visitor-count.test.mjs を実行し、配信窓口のスクリプトの整合性指定も公開ファイルのSHA-384に合わせます。公開切り替えの試験は模擬応答を使います。
+visitor-count.js は配信窓口がポコログ・クエスト・ポコタウン物語に SRI（SHA-384）付きで組み込んでいます。内容を変える場合は、先に配信窓口の許可値へ新しい値を追加してから変更します（`scripts/hub-scope.test.mjs` が現在の許可値との一致を確認します）。旧置き場の coin・tagmaker の行は残しても起動ページがないため送信されません。変更時は node --test scripts/visitor-count.test.mjs を実行します。公開切り替えの試験は模擬応答を使います。
 
 統計は管理者のログインが必要です。管理者のブラウザーで自分の訪問を除外する場合は公開一覧のURL末尾に #toggle-goatcounter を付けて一度開き、DISABLED を確認します。同じドメインの他のGoatCounter計測にも影響し、再度開くと切り替わります。
