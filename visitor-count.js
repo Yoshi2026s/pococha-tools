@@ -2,12 +2,10 @@
 // GoatCounter's /count pixel accepts a fixed path and an event. Never derive
 // these from a user's URL, title, search, referrer or stored application data.
 (() => {
-  const hub = 'https://yoshi2026s.github.io/pococha-tools/';
+  const hub = 'https://yoshi2027s.github.io/';
   const gateway = 'https://yoshi1012-play.freefreelife2000.chatgpt.site/';
   const pages = {
-    coin: hub+'run/coin/', railway: hub+'run/railway/', wars: hub+'run/wars/',
-    tagmaker: hub+'tag-maker/', quest: gateway+'sun/', town: gateway+'town/',
-    log: gateway+'log/'
+    coin: hub+'run/coin/', tagmaker: hub+'tag-maker/', log: gateway+'log/'
   };
   const page = location.origin + location.pathname;
   const id = Object.keys(pages).find(key => page === pages[key] || page === pages[key]+'index.html');

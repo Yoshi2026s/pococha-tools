@@ -14,7 +14,7 @@ let zoomIndex = 0;
 let returnFocus = null;
 let tools = [];
 const delivery = 'https://yoshi1012-play.freefreelife2000.chatgpt.site';
-const sameOriginIds = new Set(['coin','tagmaker','meter','railway','wars']);
+const sameOriginIds = new Set(['coin','tagmaker','meter']);
 const catalogIds = new Map([['challenge','answers'], ['library','comments-library']]);
 const catalogUrl = 'https://pococha-comment-access.freefreelife2000.chatgpt.site/api/catalog';
 let requestNumber = 0;
@@ -300,7 +300,7 @@ async function load(retrying = false) {
   try {
     const pending = tools.filter(tool => tool.unknown);
     const checkDelivery = !partial || pending.some(t => !catalogIds.has(t.id));
-    const checkCatalog = !partial || pending.some(t => catalogIds.has(t.id));
+    const checkCatalog = catalogIds.size > 0 && (!partial || pending.some(t => catalogIds.has(t.id)));
     const [data, visible, catalog] = await Promise.all([
       partial ? tools : readTools(),
       checkDelivery ? readVisibility(delivery + '/status') : null,

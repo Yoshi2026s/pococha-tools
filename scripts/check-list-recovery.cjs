@@ -69,11 +69,13 @@ async function check(browser) {
   assert.equal(await page.inputValue('#search'), 'めーたー');
   assert.match(await page.innerText('.gallery-count'), /^2 /);
   assert.equal(await page.locator('#tool-meter a.card-bottom').count(), 1);
-  await page.click('[data-category="遊ぶ"]');
+  assert.equal(await page.locator('[data-category="遊ぶ"]').count(), 0);
+  await page.fill('#search', '該当なし');
   await page.tap('#clear-filters');
   assert.equal(await focus(), 'search');
   assert.equal(await page.locator('.card').count(), tools.length);
   assert.equal(await page.locator('a.card-bottom').count(), 2);
+  assert.equal(await page.locator('.hub-move a').getAttribute('href'), 'https://yoshi2026s.github.io/pococha-tools/');
 }
 
 (async () => {

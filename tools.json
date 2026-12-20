@@ -6,7 +6,7 @@
       "name": "ポコメーター番長",
       "description": "目標メーターと残りアイテムの目安を確認",
       "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/poco-meter/",
+      "url": "https://yoshi2027s.github.io/poco-meter/",
       "public": true,
       "thumbnail": "assets/thumbnails/meter.webp",
       "previews": [
@@ -157,113 +157,6 @@
       ]
     },
     {
-      "id": "quest",
-      "icon": "🎮",
-      "name": "スマホクエスト ～最後の太陽炉～",
-      "description": "凍った村から空の都へ。妹と二人、熱と光で未来を選ぶ冒険RPG",
-      "category": "遊ぶ",
-      "url": "https://yoshi1012-quest.freefreelife2000.chatgpt.site/",
-      "public": false,
-      "thumbnail": "assets/thumbnails/quest-sun-title.webp",
-      "thumbnailDemo": true,
-      "previews": [
-        {
-          "src": "assets/thumbnails/quest-sun-01.webp",
-          "caption": "焚き火を守る"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-02.webp",
-          "caption": "凍った村で手がかり探し"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-03.webp",
-          "caption": "雪道の霜狼と戦う"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-04.webp",
-          "caption": "貨物気球の空中戦"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-05.webp",
-          "caption": "整備口の合言葉"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-06.webp",
-          "caption": "蒸気炉の番竜と戦う"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-07.webp",
-          "caption": "空と地上に熱を届ける"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-08.webp",
-          "caption": "氷の時計塔に挑む"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-09.webp",
-          "caption": "ミナと波紋の合図"
-        },
-        {
-          "src": "assets/thumbnails/quest-sun-10.webp",
-          "caption": "仲間の編成と炉心部品"
-        }
-      ],
-      "ownerOnly": true
-    },
-    {
-      "id": "railway",
-      "icon": "🚃",
-      "name": "ポコチャ電鉄",
-      "description": "Pocochaを題材にした電鉄ゲームで遊べる",
-      "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/pococha-tools/run/railway/",
-      "public": true,
-      "thumbnail": "assets/thumbnails/railway-demo.webp",
-      "thumbnailDemo": true,
-      "previews": [
-        {
-          "src": "assets/thumbnails/railway-01.webp",
-          "caption": "ゲーム盤面"
-        },
-        {
-          "src": "assets/thumbnails/railway-02.webp",
-          "caption": "広域マップ"
-        },
-        {
-          "src": "assets/thumbnails/railway-03.webp",
-          "caption": "みんなの対戦状況"
-        },
-        {
-          "src": "assets/thumbnails/railway-04.webp",
-          "caption": "分かれ道を選ぶ"
-        },
-        {
-          "src": "assets/thumbnails/railway-05.webp",
-          "caption": "ポコチャレの進み具合"
-        },
-        {
-          "src": "assets/thumbnails/railway-06.webp",
-          "caption": "時間帯・天気の効果"
-        },
-        {
-          "src": "assets/thumbnails/railway-07.webp",
-          "caption": "架空プレイヤーの詳細"
-        },
-        {
-          "src": "assets/thumbnails/railway-08.webp",
-          "caption": "おすすめルートの提案"
-        },
-        {
-          "src": "assets/thumbnails/railway-09.webp",
-          "caption": "駅の物件一覧"
-        },
-        {
-          "src": "assets/thumbnails/railway-10.webp",
-          "caption": "移動後の熊本周辺"
-        }
-      ]
-    },
-    {
       "id": "log",
       "icon": "📒",
       "name": "ポコログ",
@@ -323,7 +216,7 @@
       "name": "ポコタグメーカー",
       "description": "タグ欄を押してその場で編集。1件ずつコピーできます。コピー済みのタグは緑色で表示。端末のブラウザに各50件、最大5リスト保存できます。",
       "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
+      "url": "https://yoshi2027s.github.io/tag-maker/",
       "public": true,
       "thumbnail": "assets/thumbnails/tagmaker.webp",
       "previews": [
@@ -376,7 +269,7 @@
       "name": "同額コイン計算機",
       "description": "同じコイン数で人数とエールの配分を比較",
       "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/pococha-tools/run/coin/",
+      "url": "https://yoshi2027s.github.io/run/coin/",
       "public": true,
       "thumbnail": "assets/thumbnails/coin.webp",
       "previews": [
@@ -419,111 +312,6 @@
         {
           "src": "assets/thumbnails/coin-10.webp",
           "caption": "条件表と設定"
-        }
-      ]
-    },
-    {
-      "id": "town",
-      "icon": "🏘️",
-      "name": "ポコタウン物語",
-      "description": "仲間と町を育てて初めての冬を越す",
-      "category": "遊ぶ",
-      "url": "https://yoshi1012-town.freefreelife2000.chatgpt.site/",
-      "public": false,
-      "thumbnail": "assets/thumbnails/town.webp",
-      "previews": [
-        {
-          "src": "assets/thumbnails/town-01.webp",
-          "caption": "町の一日と最初の目標"
-        },
-        {
-          "src": "assets/thumbnails/town-10.webp",
-          "caption": "昼の仕事選び"
-        },
-        {
-          "src": "assets/thumbnails/town-05.webp",
-          "caption": "昼の仕事の結果"
-        },
-        {
-          "src": "assets/thumbnails/town-04.webp",
-          "caption": "住人の一覧"
-        },
-        {
-          "src": "assets/thumbnails/town-02.webp",
-          "caption": "町づくり"
-        },
-        {
-          "src": "assets/thumbnails/town-03.webp",
-          "caption": "今日の出来事を日誌で確認"
-        },
-        {
-          "src": "assets/thumbnails/town-06.webp",
-          "caption": "広域地図"
-        },
-        {
-          "src": "assets/thumbnails/town-08.webp",
-          "caption": "白樺の森を選択"
-        },
-        {
-          "src": "assets/thumbnails/town-09.webp",
-          "caption": "地区の様子"
-        },
-        {
-          "src": "assets/thumbnails/town-07.webp",
-          "caption": "定期便と注文"
-        }
-      ],
-      "ownerOnly": true
-    },
-    {
-      "id": "wars",
-      "icon": "🗺️",
-      "name": "スマホウォーズ",
-      "description": "陸・海・空の部隊を指揮するターン制ゲーム",
-      "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/pococha-tools/run/wars/",
-      "public": true,
-      "thumbnail": "assets/thumbnails/wars.webp",
-      "previews": [
-        {
-          "src": "assets/thumbnails/wars-01.webp",
-          "caption": "タイトル画面"
-        },
-        {
-          "src": "assets/thumbnails/wars-03.webp",
-          "caption": "新しい対戦と難易度の選択"
-        },
-        {
-          "src": "assets/thumbnails/wars-04.webp",
-          "caption": "作戦マップ"
-        },
-        {
-          "src": "assets/thumbnails/wars-land-impact.webp",
-          "caption": "地上戦で戦車の攻撃が命中"
-        },
-        {
-          "src": "assets/thumbnails/wars-sea-aim.webp",
-          "caption": "海上戦で向かい合う巡洋艦と駆逐艦"
-        },
-        {
-          "src": "assets/thumbnails/wars-air-attack.webp",
-          "caption": "夕空で繰り広げる戦闘機同士の空中戦"
-        },
-        {
-          "src": "assets/thumbnails/wars-05.webp",
-          "caption": "マップの全体図"
-        },
-        {
-          "src": "assets/thumbnails/wars-08.webp",
-          "caption": "ターン終了と行動の選択"
-        },
-        {
-          "src": "assets/thumbnails/wars-02.webp",
-          "caption": "基本の遊び方"
-        },
-        {
-          "src": "assets/thumbnails/wars-10.webp",
-          "caption": "中断したゲームの再開"
         }
       ]
     },

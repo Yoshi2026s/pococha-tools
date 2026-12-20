@@ -1,10 +1,12 @@
 # 自作ツール置き場
 
-Yoshi1012が管理するツールとゲームをまとめた、スマートフォン対応のリンク集です。
+Yoshi1012が管理する自作ツールをまとめた、スマートフォン対応のリンク集です。自作ゲームは [ゲーム置き場](https://yoshi2026s.github.io/pococha-tools/)（Yoshi2026s）に分けました。
 
-公開先: https://yoshi2026s.github.io/pococha-tools/
+公開先: https://yoshi2027s.github.io/
 
-管理画面: https://yoshi2026s.github.io/pococha-tools/admin.html
+管理画面: https://yoshi2027s.github.io/admin.html
+
+このリポジトリ（Yoshi2027s/yoshi2027s.github.io）は Yoshi2026s/pococha-tools から分離しました。
 
 ## 共同開発
 
@@ -32,17 +34,13 @@ GitHub PagesのSettings → Pages → Build and deploymentで、Sourceを「Depl
 
 ## ツール
 
-- 🪙 同額コイン計算機 https://yoshi2026s.github.io/pococha-tools/run/coin/
-- 🏘️ ポコタウン物語 本人限定（管理画面から開く）
-- 🗺️ スマホウォーズ https://yoshi2026s.github.io/pococha-tools/run/wars/
-
-- 📊 ポコメーター番長: https://yoshi2026s.github.io/poco-meter/
+- 📊 ポコメーター番長: https://yoshi2027s.github.io/poco-meter/
 - 📝 ぽこチャレ先生: https://pococha-challenge.freefreelife2000.chatgpt.site/
 - 💬 ポコ図鑑: https://pococha-comment-library.freefreelife2000.chatgpt.site/
-- 🎮 [スマホクエスト ～最後の太陽炉～](https://yoshi1012-play.freefreelife2000.chatgpt.site/sun/)（新版の開始時に旧版の冒険の記録はすべて削除されます）
-- 🚃 ポコチャ電鉄: https://yoshi2026s.github.io/pococha-tools/run/railway/
 - 📒 ポコログ: 本人限定（管理画面から開く）
-- 🏷️ ポコタグメーカー: https://yoshi2026s.github.io/pococha-tools/tag-maker/ （起動ページのみ同梱）
+- 🏷️ ポコタグメーカー: https://yoshi2027s.github.io/tag-maker/ （起動ページのみ同梱）
+- 🪙 同額コイン計算機 https://yoshi2027s.github.io/run/coin/
+- 📦 デイリーアイテム集計機: 本人限定（管理画面から開く）
 
 ## ローカル確認
 
@@ -93,7 +91,7 @@ Playwright と Chromium が使える環境では `node scripts/check-list-recove
 公開ページにはiPhone向けのapple-touch-icon（180px）と、Android向けのWeb App Manifest（192px / 512px）を設定しています。Yoshiの名前を大きく入れたツールボックスに、グラフとゲームのカードを組み合わせた専用アイコンです。背景は不透明で、Android用のマスク対応版は丸型などでも絵柄が欠けない安全領域に収めています。
 
 - 表示名：自作ツール置き場
-- 起動先・スコープ：このリポジトリの公開ページ `/pococha-tools/`
+- 起動先・スコープ：このリポジトリの公開ページ `/`
 - iPhone：Safariの共有メニューから「ホーム画面に追加」
 - Android：Chromeのメニューから「ホーム画面に追加」
 
@@ -103,7 +101,7 @@ Playwright と Chromium が使える環境では `node scripts/check-list-recove
 
 公開一覧用の GoatCounter（yoshi1012-tools）と各ツールの統計は独立しています。管理画面、タグメーカー、リンク先は一覧の集計に含みません。
 
-同額コイン計算機、ポコチャ電鉄、スマホウォーズ、ポコタグメーカーは公開版の起動成功後に visitor-count.js を読み込みます。クエスト、ポコタウン物語、ポコログ、プロフィールは配信窓口の一般用HTMLだけに同じスクリプトを組み込みます。コードは各ツールの yoshi1012-<ID> です。公開状態を確認できない場合や本人用URLでは送信しません。ページ閲覧と、日本時間で同じブラウザーから1日1回の site-visitor-daily を別々に記録します。GoatCounterへは固定パスかイベント名のみを指定し、入力内容、ページ名、検索文字列、参照元、認証情報は渡しません。計測先には通常の通信情報が届きます。記録されるのは閲覧したブラウザーの概数で、保存領域や自動計測の制限により誤差があります。
+同額コイン計算機とポコタグメーカーは公開版の起動成功後に visitor-count.js を読み込みます。ポコログは配信窓口の一般用HTMLだけに同じスクリプトを組み込みます。コードは各ツールの yoshi1012-<ID> です。公開状態を確認できない場合や本人用URLでは送信しません。ページ閲覧と、日本時間で同じブラウザーから1日1回の site-visitor-daily を別々に記録します。GoatCounterへは固定パスかイベント名のみを指定し、入力内容、ページ名、検索文字列、参照元、認証情報は渡しません。計測先には通常の通信情報が届きます。記録されるのは閲覧したブラウザーの概数で、保存領域や自動計測の制限により誤差があります。
 
 変更時は node --test scripts/visitor-count.test.mjs を実行し、配信窓口のスクリプトの整合性指定も公開ファイルのSHA-384に合わせます。公開切り替えの試験は模擬応答を使います。
 
