@@ -2,7 +2,7 @@
 
 Yoshi1012が管理する自作ゲームをまとめた、スマートフォン対応のリンク集です。ゲーム以外の自作ツールは [自作ツール置き場](https://yoshi2027s.github.io/)（Yoshi2027s/yoshi2027s.github.io）に移りました。
 
-公開先: https://yoshi2026s.github.io/pococha-tools/
+公開先: https://yoshi2026s.github.io/ （サイト直下。Yoshi2026s/yoshi2026s.github.io の index.html からこの一覧 https://yoshi2026s.github.io/pococha-tools/ へ転送します。直下に検索文字列やハッシュ付きで来た Pococha 記録帳の共有リンクは、従来どおり記録帳へ転送します）
 
 管理画面: https://yoshi2026s.github.io/pococha-tools/admin.html
 
@@ -98,8 +98,8 @@ Playwright と Chromium が使える環境では `node scripts/check-list-recove
 
 ゲーム置き場の一覧用 GoatCounter（yoshi1012-games）と各ゲームの統計は独立しています。管理画面とリンク先は一覧の集計に含みません。自作ツール置き場の一覧（yoshi1012-tools）とツールの統計は Yoshi2027s 側で集計します。
 
-ポコチャ電鉄とスマホウォーズは公開版の起動成功後に visitor-count.js を読み込みます。クエストとポコタウン物語は配信窓口の一般用HTMLだけに同じスクリプトを組み込みます。コードは各ツールの yoshi1012-<ID> です。公開状態を確認できない場合や本人用URLでは送信しません。ページ閲覧と、日本時間で同じブラウザーから1日1回の site-visitor-daily を別々に記録します。GoatCounterへは固定パスかイベント名のみを指定し、入力内容、ページ名、検索文字列、参照元、認証情報は渡しません。計測先には通常の通信情報が届きます。記録されるのは閲覧したブラウザーの概数で、保存領域や自動計測の制限により誤差があります。
+ポコチャ電鉄とスマホウォーズは公開版の起動成功後に visitor-count.js を読み込みます。クエストとポコタウン物語、自作ツール置き場（Yoshi2027s）に掲載しているポコログは、配信窓口の一般用HTMLだけに同じスクリプトを組み込みます。コードは各ツールの yoshi1012-<ID> です。公開状態を確認できない場合や本人用URLでは送信しません。ページ閲覧と、日本時間で同じブラウザーから1日1回の site-visitor-daily を別々に記録します。GoatCounterへは固定パスかイベント名のみを指定し、入力内容、ページ名、検索文字列、参照元、認証情報は渡しません。計測先には通常の通信情報が届きます。記録されるのは閲覧したブラウザーの概数で、保存領域や自動計測の制限により誤差があります。
 
-変更時は node --test scripts/visitor-count.test.mjs を実行し、配信窓口のスクリプトの整合性指定も公開ファイルのSHA-384に合わせます。公開切り替えの試験は模擬応答を使います。
+visitor-count.js は配信窓口がポコログ・クエスト・ポコタウン物語に SRI（SHA-384）付きで組み込んでいます。内容を変える場合は、先に配信窓口の許可値へ新しい値を追加してから変更します（`scripts/hub-scope.test.mjs` が現在の許可値との一致を確認します）。旧置き場の coin・tagmaker の行は残しても起動ページがないため送信されません。変更時は node --test scripts/visitor-count.test.mjs を実行します。公開切り替えの試験は模擬応答を使います。
 
 統計は管理者のログインが必要です。管理者のブラウザーで自分の訪問を除外する場合は公開一覧のURL末尾に #toggle-goatcounter を付けて一度開き、DISABLED を確認します。同じドメインの他のGoatCounter計測にも影響し、再度開くと切り替わります。

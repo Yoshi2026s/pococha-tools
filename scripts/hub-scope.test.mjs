@@ -25,3 +25,13 @@ test('old tool URLs only point to the new tool hub', () => {
   }
   assert(!existsSync(new URL('../assets/thumbnails/coin-01.webp', import.meta.url)));
 });
+
+test('the gateway-injected counter keeps an integrity value the gateway already allows', async () => {
+  const {createHash} = await import('node:crypto');
+  // The gateway adds this file to log, quest and town with these SRI values.
+  // Changing visitor-count.js needs a gateway update first.
+  const allowed = ['jWzJpoBqi6Gr21jZJeM7hN+0ZPrW6Q/MYFG7bZO21EnD/L1JgHBuoRPahFmp7m7t',
+    'U56dxOAGWlccMnwYxfvNw02iOSF3XRnDC9U9GwBkjir0wEfi8vxnl5Mu5oeeUih0'];
+  const digest = createHash('sha384').update(readFileSync(new URL('../visitor-count.js', import.meta.url))).digest('base64');
+  assert.ok(allowed.includes(digest), digest);
+});
