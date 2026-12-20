@@ -1,15 +1,26 @@
+// GoatCounter for this list page only: the official host and path, in a
+// top-level window, not under automation. Anywhere else (owner pages, admin,
+// development previews, tests) nothing is loaded or sent.
 // One site-wide visit per browser per Japanese calendar day.
 // Only the last queued date is stored locally; no visitor ID is created/sent.
 (() => {
   'use strict';
-  const tracker = document.querySelector('script[data-goatcounter]');
-  if (!tracker || tracker.dataset.siteVisitBound) return;
-  let endpoint;
-  try { endpoint = new URL(tracker.dataset.goatcounter); }
-  catch (_) { return; }
-  if (endpoint.protocol !== 'https:' || !/^[a-z0-9][a-z0-9-]*\.goatcounter\.com$/.test(endpoint.hostname) ||
-      endpoint.port || endpoint.pathname !== '/count') return;
+  // Paused: set endpoint to 'https://yoshi1012-games.goatcounter.com/count' only after
+  // Yoshi has created that site and confirmed it is the owner's.
+  const site = {origin: 'https://yoshi2026s.github.io', paths: ['/pococha-tools/', '/pococha-tools/index.html'],
+    endpoint: null};
+  if (!site.endpoint || location.origin !== site.origin || !site.paths.includes(location.pathname) ||
+      window.self !== window.top || navigator.webdriver ||
+      /bot|spider|crawl|headless|phantom|selenium|playwright|lighthouse|preview/i.test(navigator.userAgent) ||
+      document.querySelector('script[data-goatcounter]')) return;
+  const endpoint = new URL(site.endpoint);
+  const tracker = document.createElement('script');
+  tracker.dataset.goatcounter = endpoint.href;
   tracker.dataset.siteVisitBound = 'true';
+  tracker.async = true;
+  tracker.crossOrigin = 'anonymous';
+  tracker.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
+  tracker.src = 'https://gc.zgo.at/count.v5.js';
   const key = 'goatcounter-daily-visit-v1:' + endpoint.hostname;
   const dayMs = 86400000, japanOffset = 9 * 3600000;
   let running = false, midnightTimer;
@@ -61,6 +72,7 @@
     finally { running = false; }
   }
   tracker.addEventListener('load', countSiteVisit, {once: true});
+  document.head.append(tracker);
   document.addEventListener('visibilitychange', countSiteVisit);
   document.addEventListener('prerenderingchange', countSiteVisit);
   window.addEventListener('pageshow', countSiteVisit);
