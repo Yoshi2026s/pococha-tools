@@ -18,8 +18,7 @@ test('pages use root paths and do not link to GitHub repositories', () => {
   for (const file of ['index.html', 'admin.html', 'run/coin/index.html', 'tag-maker/index.html']) {
     const html = read(file);
     assert.doesNotMatch(html, /github\.com/i, file);
-    // Only the pointer to the game hub may mention its old path.
-    assert.doesNotMatch(html.replace('https://yoshi2026s.github.io/pococha-tools/', ''), /\/pococha-tools\//, file);
+    assert.doesNotMatch(html, /\/pococha-tools\//, file);
   }
   assert(!existsSync(new URL('../run/wars/index.html', import.meta.url)));
   assert(!existsSync(new URL('../assets/thumbnails/railway-01.webp', import.meta.url)));

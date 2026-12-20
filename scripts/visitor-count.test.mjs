@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 const code=readFileSync(new URL('../visitor-count.js',import.meta.url),'utf8');
 const hub='https://yoshi2027s.github.io/';
 const play='https://yoshi1012-play.freefreelife2000.chatgpt.site/';
-const paths={coin:hub+'run/coin/',tagmaker:hub+'tag-maker/',log:play+'log/'};
+const paths={coin:hub+'run/coin/',tagmaker:hub+'tag-maker/'};
 
 async function open(id,opts={}) {
   const calls=[],events={},saved=opts.storage||new Map();
@@ -66,7 +66,7 @@ test('retired profile gateway is not tracked',async()=>{
 });
 
 test('games stay on the Yoshi2026s game hub and are not tracked here',async()=>{
-  for (const [id,url] of [['wars',hub+'run/wars/'],['railway',hub+'run/railway/'],['quest',play+'sun/'],['town',play+'town/'],
+  for (const [id,url] of [['wars',hub+'run/wars/'],['railway',hub+'run/railway/'],['quest',play+'sun/'],['town',play+'town/'],['log',play+'log/'],
     ['coin','https://yoshi2026s.github.io/pococha-tools/run/coin/']])
     assert.equal((await open(id,{url})).calls.length,0,id);
 });

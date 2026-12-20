@@ -75,7 +75,7 @@ async function check(browser) {
   assert.equal(await focus(), 'search');
   assert.equal(await page.locator('.card').count(), tools.length);
   assert.equal(await page.locator('a.card-bottom').count(), 2);
-  assert.equal(await page.locator('.hub-move a').getAttribute('href'), 'https://yoshi2026s.github.io/pococha-tools/');
+  assert.equal(await page.locator('.hub-move a').getAttribute('href'), 'https://yoshi2026s.github.io/');
 }
 
 (async () => {

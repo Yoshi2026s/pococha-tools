@@ -5,7 +5,9 @@
   const hub = 'https://yoshi2027s.github.io/';
   const gateway = 'https://yoshi1012-play.freefreelife2000.chatgpt.site/';
   const pages = {
-    coin: hub+'run/coin/', tagmaker: hub+'tag-maker/', log: gateway+'log/'
+    // log, quest and town are counted by the script the gateway injects from
+    // https://yoshi2026s.github.io/pococha-tools/visitor-count.js (pinned by SRI).
+    coin: hub+'run/coin/', tagmaker: hub+'tag-maker/'
   };
   const page = location.origin + location.pathname;
   const id = Object.keys(pages).find(key => page === pages[key] || page === pages[key]+'index.html');

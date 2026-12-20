@@ -1,9 +1,12 @@
+// SHA-256 (Base64) of the exact bytes the gateway may serve. The first value is
+// the build for this hub. The second is the copy the gateway serves until it is
+// switched to the first; remove it after the switch has been confirmed.
 const files = {
   "coin": {
-    "index.html": "ZpRmq4donezBHluzKsPldVGTn1ytfGxXbvjAk4QpRLI="
+    "index.html": ["iQ+1U1ws3Ywj1XvROVRLkuSzW9RTGDfWzhdBITMfZSA=", "zGeB37SoMl04CFKpRjyha4b1lKRCoNC14J3DJRN9Vxk="]
   },
   "tagmaker": {
-    "index.html": "mTOwixIgHRWb/9fuTJMCFbFulJM//LD42ayM57wEhnM="
+    "index.html": ["2h1yTnwF4xuT9S399dWONMuMQIXHUY5yNBY/pKU/IXM=", "mTOwixIgHRWb/9fuTJMCFbFulJM//LD42ayM57wEhnM="]
   }
 };
 const id = document.body.dataset.tool;
@@ -19,9 +22,7 @@ async function source(file) {
   const bytes = await response.arrayBuffer();
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   const actual = btoa(String.fromCharCode(...new Uint8Array(hash)));
-  // Keep the previous verified page usable while the private origin rolls over.
-  const previous = id === 'tagmaker' && file === 'index.html' && actual === 'kHQM42zwuYZlcuq8O/PYuzQkIOJpaYbmj2vwTsCJG9o=';
-  if (actual !== files[id][file] && !previous) throw Error();
+  if (!Object.hasOwn(files, id) || !files[id][file]?.includes(actual)) throw Error();
   return new TextDecoder().decode(bytes);
 }
 
