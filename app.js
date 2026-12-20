@@ -14,8 +14,9 @@ let zoomIndex = 0;
 let returnFocus = null;
 let tools = [];
 const delivery = 'https://yoshi1012-play.freefreelife2000.chatgpt.site';
-const sameOriginIds = new Set(['coin','tagmaker','meter','railway','wars']);
-const catalogIds = new Map([['challenge','answers'], ['library','comments-library']]);
+const sameOriginIds = new Set(['railway','wars']);
+// Tools that use the separate catalog API moved to the tool hub (Yoshi2027s).
+const catalogIds = new Map();
 const catalogUrl = 'https://pococha-comment-access.freefreelife2000.chatgpt.site/api/catalog';
 let requestNumber = 0;
 async function readJson(url, timeoutMs) {
@@ -225,7 +226,7 @@ function showAccess(tool, title, footer) {
     const bottom = link.cloneNode(false);
     bottom.className = 'card-bottom';
     bottom.setAttribute('aria-label', `${tool.name}を開く（新しいタブ）`);
-    const label = document.createElement('span'); label.textContent = 'ツールを開く';
+    const label = document.createElement('span'); label.textContent = 'ゲームを開く';
     const arrow = document.createElement('span'); arrow.textContent = '↗'; arrow.setAttribute('aria-hidden', 'true');
     bottom.append(label, arrow);
     footer.append(bottom);
@@ -296,11 +297,11 @@ async function load(retrying = false) {
   // Keep the retry control focusable while the request is pending.
   retry.hidden = !retrying;
   retry.setAttribute('aria-disabled', 'true');
-  status.textContent = partial ? '配信状態を確認しています…' : 'ツールを読み込んでいます…';
+  status.textContent = partial ? '配信状態を確認しています…' : 'ゲームを読み込んでいます…';
   try {
     const pending = tools.filter(tool => tool.unknown);
     const checkDelivery = !partial || pending.some(t => !catalogIds.has(t.id));
-    const checkCatalog = !partial || pending.some(t => catalogIds.has(t.id));
+    const checkCatalog = catalogIds.size > 0 && (!partial || pending.some(t => catalogIds.has(t.id)));
     const [data, visible, catalog] = await Promise.all([
       partial ? tools : readTools(),
       checkDelivery ? readVisibility(delivery + '/status') : null,
@@ -330,7 +331,7 @@ async function load(retrying = false) {
     retry.textContent = '配信状態を再確認';
   } catch {
     if (current !== requestNumber) return;
-    status.textContent = 'ツール一覧を読み込めませんでした。通信を確認して、もう一度お試しください。';
+    status.textContent = 'ゲーム一覧を読み込めませんでした。通信を確認して、もう一度お試しください。';
     retry.textContent = 'もう一度読み込む';
     retry.hidden = false;
   } finally {
@@ -338,7 +339,7 @@ async function load(retrying = false) {
   }
 }
 function updateJump() {
-  const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'ツールへ移動';
+  const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = 'ゲームへ移動';
   jump.replaceChildren(placeholder);
   const listed = listedTools();
   listed.forEach(tool => {

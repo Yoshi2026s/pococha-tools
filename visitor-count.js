@@ -5,9 +5,8 @@
   const hub = 'https://yoshi2026s.github.io/pococha-tools/';
   const gateway = 'https://yoshi1012-play.freefreelife2000.chatgpt.site/';
   const pages = {
-    coin: hub+'run/coin/', railway: hub+'run/railway/', wars: hub+'run/wars/',
-    tagmaker: hub+'tag-maker/', quest: gateway+'sun/', town: gateway+'town/',
-    log: gateway+'log/'
+    railway: hub+'run/railway/', wars: hub+'run/wars/',
+    quest: gateway+'sun/', town: gateway+'town/'
   };
   const page = location.origin + location.pathname;
   const id = Object.keys(pages).find(key => page === pages[key] || page === pages[key]+'index.html');

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "自作ツール置き場",
-  "short_name": "自作ツール置き場",
-  "description": "Yoshi1012のツールとゲームをまとめたコレクションです。",
+  "name": "ゲーム置き場",
+  "short_name": "ゲーム置き場",
+  "description": "Yoshi1012の自作ゲームをまとめたコレクションです。",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
