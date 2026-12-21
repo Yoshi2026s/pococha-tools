@@ -1,36 +1,33 @@
 'use strict';
-// Exercise old bookmarks without accessing live services.
+// Check the static site without using stored credentials or the network.
 const assert = require('node:assert/strict');
 const {join} = require('node:path');
+const {existsSync, readFileSync} = require('node:fs');
 const {chromium, webkit} = require('playwright');
+const base = 'https://review.invalid/pococha-tools/';
 
 async function check(browser, javaScriptEnabled) {
   const page = await browser.newPage({javaScriptEnabled});
-  const old = 'https://yoshi2026s.github.io/pococha-tools/';
-  const hub = 'https://yoshi2027s.github.io/';
-  const visits = [];
+  const requests = [];
   await page.route('**/*', route => {
-    const req = route.request();
-    const url = new URL(req.url());
-    if (url.href === 'https://example.org/') return route.fulfill({contentType:'text/html', body:'start'});
-    visits.push([url.href, req.headers().referer]);
+    const request = route.request();
+    if (!request.isNavigationRequest()) return route.abort();
+    requests.push(request.url());
+    const url = new URL(request.url());
     const path = url.pathname.slice('/pococha-tools/'.length) || 'index.html';
-    if (url.href.startsWith(old) && ['index.html','admin.html'].includes(path))
-      return route.fulfill({path:join(__dirname, '..', path), contentType:'text/html'});
-    if (url.href === hub || url.href === hub + 'admin.html')
-      return route.fulfill({contentType:'text/html', body:'destination'});
-    return route.abort();
+    if (!url.href.startsWith(base) || !/^(index|admin)\.html$/.test(path)) return route.abort();
+    const file = join(__dirname, '..', path);
+    return existsSync(file)
+      ? route.fulfill({contentType:'text/html', body:readFileSync(file)})
+      : route.fulfill({status:404, contentType:'text/html', body:'Not Found'});
   });
   for (const path of ['', 'index.html', 'admin.html']) {
-    const target = hub + (path === 'admin.html' ? path : '');
-    await page.goto('https://example.org/');
-    visits.length = 0;
-    await page.goto(old + path + '?from=old#bookmark', {waitUntil:'commit'});
-    await page.waitForURL(target, {timeout:6000});
-    assert.equal(page.url(), target);
-    assert.deepEqual(visits, [[old + path + '?from=old', undefined], [target, undefined]]);
-    await page.goBack();
-    assert.equal(page.url(), 'https://example.org/');
+    requests.length = 0;
+    const url = base + path + '?from=old';
+    const response = await page.goto(url + '#bookmark');
+    assert.equal(response.status(), 404);
+    assert.deepEqual(requests, [url]);
+    assert.equal(await page.locator('a, script, meta[http-equiv=refresh]').count(), 0);
   }
   await page.close();
 }
@@ -40,7 +37,7 @@ async function check(browser, javaScriptEnabled) {
   const browser = await engine.launch();
   try {
     for (const enabled of [true, false]) await check(browser, enabled);
-    console.log(engine.name(), '旧入口の転送・引数の除外・戻る操作を確認しました');
+    console.log(engine.name(), '旧一覧と旧管理ページの削除を確認しました');
   } finally {
     await browser.close();
   }
