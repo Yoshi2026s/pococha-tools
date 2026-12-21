@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
+const js=read('launch.js'),hub='https://yoshi2027s.github.io/';
+const old='https://yoshi2026s.github.io/pococha-tools/';
+const page='<head></head><a class="tools-home" href="'+old+'">自作ツール置き場</a>';
+const digest=s=>createHash('sha256').update(s).digest('base64');
+async function run(id,html,delivered=html,status=200){
+ const hashes=Object.fromEntries(['index.html','map-art.js','scene-art.js','map-worker.js','scene-worker.js'].map(k=>[k,digest(k==='index.html'?html:"new Worker('a.js')")]));
+ const code=js.replace(/^const files = [^]*?\n};/,'const files = '+JSON.stringify({[id]:hashes})+';');
+ const message={};let output;
+ const document={body:{dataset:{tool:id}},open(){},write(s){output=s},close(){},querySelector(){return message}};
+ const fetch=async url=>new Response(url.endsWith('index.html')?delivered:"new Worker('a.js')",{status});
+ await vm.runInNewContext(code,{document,fetch,crypto,TextDecoder,btoa,AbortSignal,URL,Blob,window:{addEventListener(){}}});
+ return {output,error:message.textContent};
+}
+for(const id of ['railway','wars']){
+ test(id+' rejects an altered or private response before rendering',async()=>{
+  assert.equal((await run(id,page,page+'!')).output,undefined);
+  assert.equal((await run(id,page,page,404)).output,undefined);
+ });
+ test(id+' renders the unified return link after verifying the original bytes',async()=>{
+  const shell=read('run/'+id+'/index.html');
+  assert.ok(shell.includes('href="'+hub+'"')&&shell.includes('launch.js?v=3'));
+  const updated=page.replace(old,hub);
+  for(const html of [page,updated]){
+   const {output,error}=await run(id,html);
+   assert.equal(error,undefined);
+   assert.ok(output.includes('href="'+hub+'"'));
+   assert.ok(!output.includes(old));
+   assert.ok(output.includes('<base href="https://yoshi1012-play.freefreelife2000.chatgpt.site/'+id+'/">'));
+  }
+ });
+}
