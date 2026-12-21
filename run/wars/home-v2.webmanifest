@@ -1,0 +1,31 @@
+{
+  "id": "./",
+  "name": "スマホウォーズ",
+  "short_name": "スマホウォーズ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "theme_color": "#181f2e",
+  "background_color": "#e8e4d6",
+  "icons": [
+    {
+      "src": "home-v2-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-v2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-v2-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

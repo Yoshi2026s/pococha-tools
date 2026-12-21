@@ -1,0 +1,32 @@
+{
+  "name": "ポコチャ電鉄・全国編",
+  "short_name": "ポコチャ電鉄",
+  "description": "Pocochaライバーが全国の駅をめぐる、4人対戦のすごろくゲーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff0f7",
+  "theme_color": "#ff5fa8",
+  "icons": [
+    {
+      "src": "home-v2-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-v2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-v2-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

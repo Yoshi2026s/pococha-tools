@@ -77,6 +77,14 @@ async function launch() {
         return match + ' crossorigin="anonymous" integrity="sha256-' + files[id][file] + '"';
       });
   }
+  // Some verified pages place the title in the body. Anchor to the head instead.
+  const end = html.search(/<\/head>|<body\b/i);
+  if (end >= 0 && html.slice(0,end).includes('<meta charset')) {
+    const links = Array.from(document.querySelectorAll('link[data-home]'), node => node.outerHTML).join('');
+    if (links) html = html.slice(0,end)
+      .replace(/<link\b[^>]*\brel=["'](?:icon|apple-touch-icon|manifest)["'][^>]*>/gi, '')
+      .replace(/<meta charset[^>]*>/i, meta => meta + links) + html.slice(end);
+  }
   document.open();
   document.write(html);
   document.close();

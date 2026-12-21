@@ -12,7 +12,7 @@ async function run(id,html,delivered=html,status=200){
  const hashes=Object.fromEntries(['index.html','map-art.js','scene-art.js','map-worker.js','scene-worker.js'].map(k=>[k,digest(k==='index.html'?html:"new Worker('a.js')")]));
  const code=js.replace(/^const files = [^]*?\n};/,'const files = '+JSON.stringify({[id]:hashes})+';');
  const message={};let output;
- const document={body:{dataset:{tool:id}},open(){},write(s){output=s},close(){},querySelector(){return message}};
+ const document={querySelectorAll:()=>Array.from(read('run/'+id+'/index.html').matchAll(/<link data-home[^>]+>/g),m=>({outerHTML:m[0]})),body:{dataset:{tool:id}},open(){},write(s){output=s},close(){},querySelector(){return message}};
  const fetch=async url=>new Response(url.endsWith('index.html')?delivered:"new Worker('a.js')",{status});
  await vm.runInNewContext(code,{document,fetch,crypto,TextDecoder,btoa,AbortSignal,URL,Blob,window:{addEventListener(){}}});
  return {output,error:message.textContent};
@@ -24,7 +24,7 @@ for(const id of ['railway','wars']){
  });
  test(id+' renders the unified return link after verifying the original bytes',async()=>{
   const shell=read('run/'+id+'/index.html');
-  assert.ok(shell.includes('href="'+hub+'"')&&shell.includes('launch.js?v=3'));
+  assert.ok(shell.includes('href="'+hub+'"')&&shell.includes('launch.js?v=4'));
   const updated=page.replace(old,hub);
   for(const html of [page,updated]){
    const {output,error}=await run(id,html);
@@ -35,3 +35,11 @@ for(const id of ['railway','wars']){
   }
  });
 }
+
+test('railway uses the Pages artwork despite a gateway base and a title in the body',async()=>{
+ const {output}=await run('railway','<head><meta charset=utf8><link rel="manifest" href="old.webmanifest"></head><body><title>Train</title>');
+ assert.ok(!output.includes('old.webmanifest'));
+ assert.ok(output.includes('<base href="https://yoshi1012-play.'));
+ assert.ok(output.includes('href="https://yoshi2026s.github.io/pococha-tools/run/railway/home-v2-180.png"'));
+ assert.ok(output.includes('href="https://yoshi2026s.github.io/pococha-tools/run/railway/home-v2.webmanifest"'));
+});
