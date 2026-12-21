@@ -65,6 +65,9 @@ async function artLibrary(kind) {
 async function launch() {
   let html = await source('index.html');
   if (id === 'wars' || id === 'railway') {
+    // Change the navigation target only after source() has verified the original bytes.
+    html = html.replace('<a class="tools-home" href="https://yoshi2026s.github.io/pococha-tools/"',
+                        '<a class="tools-home" href="https://yoshi2027s.github.io/"');
     const blobs = new Map(id === 'wars' ? await Promise.all(['map','scene'].map(artLibrary)) : []);
     html = html.replace(/<head>/i, '<head><base href="' + base + '">');
     html = html.replace(/\b(src|href)="(?:\.\/)?([\w.-]+\.(?:js|css))(?:\?[^"]*)?"/g,
