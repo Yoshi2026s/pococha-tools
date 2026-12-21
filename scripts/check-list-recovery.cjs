@@ -1,82 +1,46 @@
 'use strict';
-// Browser regression check. Route all requests locally, including visibility and analytics.
+// Exercise old bookmarks without accessing live services.
 const assert = require('node:assert/strict');
 const {join} = require('node:path');
 const {chromium, webkit} = require('playwright');
-const {tools} = require('../tools.json');
 
-async function check(browser) {
-  const page = await browser.newPage({viewport: {width: 360, height: 740}, hasTouch: true});
-  const base = 'https://hub.invalid/';
-  const calls = {status: 0, catalog: 0, list: 0};
-  let failList = true;
-  let failStatus = true;
-  let visible = ['wars'];
+async function check(browser, javaScriptEnabled) {
+  const page = await browser.newPage({javaScriptEnabled});
+  const old = 'https://yoshi2026s.github.io/pococha-tools/';
+  const hub = 'https://yoshi2027s.github.io/';
+  const visits = [];
   await page.route('**/*', route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === '/status') {
-      calls.status++;
-      return failStatus ? route.fulfill({status: 503}) : route.fulfill({json: {visible}});
-    }
-    if (url.pathname === '/api/catalog') {
-      calls.catalog++;
-      return route.fulfill({json: {tools: []}});
-    }
-    if (url.origin !== new URL(base).origin) return route.abort();
-    if (url.pathname === '/tools.json') {
-      calls.list++;
-      if (failList) return route.fulfill({status: 503});
-    }
-    const file = url.pathname.slice(1) || 'index.html';
-    if (!/^(index\.html|app\.js|style\.css|tools\.json|assets\/thumbnails\/[a-z0-9-]+\.webp)$/.test(file)) return route.abort();
-    return route.fulfill({path: join(__dirname, '..', file)});
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.href === 'https://example.org/') return route.fulfill({contentType:'text/html', body:'start'});
+    visits.push([url.href, req.headers().referer]);
+    const path = url.pathname.slice('/pococha-tools/'.length) || 'index.html';
+    if (url.href.startsWith(old) && ['index.html','admin.html'].includes(path))
+      return route.fulfill({path:join(__dirname, '..', path), contentType:'text/html'});
+    if (url.href === hub || url.href === hub + 'admin.html')
+      return route.fulfill({contentType:'text/html', body:'destination'});
+    return route.abort();
   });
-  const retry = page.locator('#retry');
-  const idle = () => page.waitForFunction(() => !document.querySelector('#retry').hasAttribute('aria-disabled'));
-  const focus = () => page.evaluate(() => document.activeElement.id);
-  await page.goto(base);
-  await retry.waitFor();
-  assert.equal(await page.locator('.filter').count(), 0);
-  await page.fill('#search', 'ウォーズ');
-  assert.equal(await page.isVisible('#empty-results'), false);
-  await retry.press('Enter');
-  await idle();
-  assert.equal(await focus(), 'retry');
-  failList = false;
-  await retry.press('Enter');
-  await idle();
-  assert.equal(await page.locator('.card').count(), 1);
-  assert.equal(await page.locator('#tool-wars a').count(), 0);
-  assert.equal(await retry.innerText(), '配信状態を再確認');
-
-  await page.fill('#search', 'うぉーず');
-  await page.locator('.gallery-arrow').last().click();
-  const before = {...calls};
-  failStatus = false;
-  await retry.evaluate(button => { button.focus(); button.click(); button.click(); });
-  await idle();
-  assert.deepEqual(calls, {...before, status: before.status + 1});
-  assert.equal(calls.catalog, 0);
-  assert.equal(await focus(), 'tools-title');
-  assert.equal(await retry.isHidden(), true);
-  assert.equal(await page.inputValue('#search'), 'うぉーず');
-  assert.match(await page.innerText('.gallery-count'), /^2 /);
-  assert.equal(await page.locator('#tool-wars a.card-bottom').count(), 1);
-  assert.equal(await page.innerText('#tool-wars a.card-bottom'), 'ゲームを開く\n↗');
-  await page.fill('#search', '該当なし');
-  await page.tap('#clear-filters');
-  assert.equal(await focus(), 'search');
-  assert.equal(await page.locator('.card').count(), tools.length);
-  assert.equal(await page.locator('a.card-bottom').count(), 1);
-  assert.equal(await page.locator('.hub-move a').getAttribute('href'), 'https://yoshi2027s.github.io/');
+  for (const path of ['', 'index.html', 'admin.html']) {
+    const target = hub + (path === 'admin.html' ? path : '');
+    await page.goto('https://example.org/');
+    visits.length = 0;
+    await page.goto(old + path + '?from=old#bookmark', {waitUntil:'commit'});
+    await page.waitForURL(target, {timeout:6000});
+    assert.equal(page.url(), target);
+    assert.deepEqual(visits, [[old + path + '?from=old', undefined], [target, undefined]]);
+    await page.goBack();
+    assert.equal(page.url(), 'https://example.org/');
+  }
+  await page.close();
 }
 
 (async () => {
   const engine = process.argv[2] === 'webkit' ? webkit : chromium;
   const browser = await engine.launch();
   try {
-    await check(browser);
-    console.log(engine.name(), '一覧の再試行と絞り込みを確認しました');
+    for (const enabled of [true, false]) await check(browser, enabled);
+    console.log(engine.name(), '旧入口の転送・引数の除外・戻る操作を確認しました');
   } finally {
     await browser.close();
   }
