@@ -1,7 +1,7 @@
 const files = {
   "railway": {
     "firebase-config.js": "ZJJuqjZay7oW5Gz2z7YHKP5XykKDpuZKWaI1fYfCigs=",
-    "index.html": "s5kpvl8uw8UJPFdGqSuWqiL1ETfedGU6aSXpZqvlZCs=",
+    "index.html": "2wjWXeRhUYz1hvd9TYmc98bWCdnKoeFatMbZ0cy6gbs=",
     "online.js": "dw7drtz2zb9941/LDYTzW5LrnbXLr6L/6pFFpvowF2I="
   },
   "wars": {
@@ -14,7 +14,7 @@ const files = {
     "combat.js": "2Lecrwj3pOyrHj3Z6eHgS3aparXq7CXdn4u9OMdnR9M=",
     "crossing-save.js": "7T+H6YZINbJ6jCK6EaureS2PN3pyqISDHG4WArnmu8U=",
     "game.js": "m4D5dCYdECRJon9iDIAsOSZeoPcboQ4MyHqiL+pTk8M=",
-    "index.html": "nX0PEYyp7GFAZHOADgwPYl9bQKhCexwcYkRj4lJ1Hnk=",
+    "index.html": "IVC67LzWSy6lbGQI/9zUoAhwvzsNKQPrnNXa+lui0Y8=",
     "map-art.js": "GLwOQfYPhjFXa8s1vEmntKOlUmGOWZXfJL2uEL7D8Xs=",
     "map-dialogue.js": "/YKbcgOH5QnfksvLPzFR4/lW/QzrLPmacOblyHt5c2g=",
     "map-generator.js": "jqtMNPmguwPyMO0VQdNNKExN0qEvZQnC3TuhpadC4Z8=",
@@ -35,6 +35,13 @@ const id = document.body.dataset.tool;
 const base = 'https://yoshi1012-play.freefreelife2000.chatgpt.site/' + id + '/';
 const hidden = new Error('現在非公開です。');
 
+// Cached launchers and origins may update at different times. Accept only the
+// previous verified document for the same game. No scripts or styles are exempt.
+const previousHome = {
+  railway: 's5kpvl8uw8UJPFdGqSuWqiL1ETfedGU6aSXpZqvlZCs=',
+  wars: 'nX0PEYyp7GFAZHOADgwPYl9bQKhCexwcYkRj4lJ1Hnk='
+};
+
 async function source(file) {
   const response = await fetch(base + file, {
     cache:'no-store', credentials:'omit', redirect:'error', signal:AbortSignal.timeout(30000)
@@ -44,7 +51,8 @@ async function source(file) {
   const bytes = await response.arrayBuffer();
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   const actual = btoa(String.fromCharCode(...new Uint8Array(hash)));
-  if (actual !== files[id]?.[file]) throw Error();
+  if (actual !== files[id]?.[file] &&
+      !(file === 'index.html' && actual === previousHome[id])) throw Error();
   return new TextDecoder().decode(bytes);
 }
 
