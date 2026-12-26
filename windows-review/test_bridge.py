@@ -298,6 +298,55 @@ class Flow(unittest.TestCase):
     def record(self):
         return json.loads(next(b.ROOT.glob("pr-8-*.json")).read_text(encoding="utf-8"))
 
+    def test_first_probe_timeout_only_rechecks_login(self):
+        self.votes = ["approve"]
+        with patch.object(b, "check_login", side_effect=b.subprocess.TimeoutExpired("status", 30)):
+            self.go()
+            self.go()
+        self.assertFalse(list(b.ROOT.glob("pr-8-*.json")))
+        self.assertFalse(self.people or self.writes)
+        self.go()
+        self.go()
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual(self.record()["done"], "merged")
+
+    def test_probe_timeout_during_wait_or_dispatch_preserves_state(self):
+        with patch.object(b, "check_login", side_effect=b.LoginRequired("expired")):
+            self.go()
+        before = self.record()
+        timeout = b.subprocess.TimeoutExpired("status", 30)
+        for replies in ([timeout], [None,timeout]):
+            with patch.object(b, "check_login", side_effect=replies):
+                self.go()
+            self.assertEqual(before, self.record())
+            self.assertFalse(self.people or self.writes)
+        self.votes = ["approve"]
+        self.go()
+        self.go()
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual(len(self.writes), 2)
+
+    def test_probe_timeout_before_reply_keeps_posted_vote(self):
+        self.p["head"]["ref"] = "claude/ui"
+        self.votes = ["fix","edit"]
+        with patch.object(b, "check_login", side_effect=b.subprocess.TimeoutExpired("status", 30)):
+            self.go()
+        self.assertTrue(self.record()["posted"])
+        self.assertNotIn("done", self.record())
+        self.go()
+        self.go()
+        self.assertEqual(self.people, ["codex","claude"])
+        self.assertEqual(sum(p.endswith("/comments") for p,_ in self.writes), 1)
+
+    def test_inference_timeout_is_never_retried(self):
+        with patch.object(b, "ask", side_effect=b.subprocess.TimeoutExpired("private",900)) as ask:
+            self.go()
+            self.go()
+            self.assertEqual(ask.call_count, 1)
+        self.assertEqual(self.record()["done"], "stopped")
+        self.assertNotIn("private", str(self.record()))
+        self.assertFalse(self.writes)
+
     def test_auth_wait_restart_then_single_review_and_post(self):
         self.votes = ["approve"]
         with patch.object(b, "check_login", side_effect=b.LoginRequired("expired")):
@@ -464,6 +513,16 @@ class Authentication(unittest.TestCase):
         self.assertNotIn("private",str(echo.call_args_list))
         for call in self.run.call_args_list:
             self.assertEqual(call.args[0][1:],["auth","status"])
+
+    def test_codex_failure_categories_hide_payload(self):
+        for detail, label in [("401 unauthorized","認証エラー"),("429 quota","利用上限"),("unknown","原因未特定")]:
+            self.output(b"private",1,("secret " + detail).encode())
+            with self.assertRaises(b.Stop) as caught:
+                b.run("codex","exec",agent=True)
+            self.assertIs(type(caught.exception), b.Stop)
+            self.assertIn(label, str(caught.exception))
+            self.assertNotIn("secret", str(caught.exception))
+            self.assertNotIn("private", str(caught.exception))
 
     def test_classify_stdout_and_stderr_without_secret(self):
         for status,code,expected in [(401,1,b.LoginRequired),(401,0,b.LoginRequired),

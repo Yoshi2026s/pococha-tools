@@ -33,6 +33,18 @@ class LoginRequired(Stop):
     """Only a confirmed login failure may wait for authentication."""
 
 
+class LoginProbeTimeout(Stop):
+    """The read-only status command timed out before any inference."""
+
+
+def probe_login():
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            return check_login(tmp)
+        except subprocess.TimeoutExpired:
+            raise LoginProbeTimeout("Claude Code 認証確認が30秒で時間切れ") from None
+
+
 def cli_json(raw):
     try:
         value = json.loads(raw)
@@ -88,8 +100,10 @@ def check_login(cwd):
 def login_diagnostic():
     """Do not print account identifiers or any part of the CLI payload."""
     try:
-        with tempfile.TemporaryDirectory() as tmp:
-            check_login(tmp)
+        probe_login()
+    except LoginProbeTimeout:
+        print("Claude Max : login check timed out")
+        return False
     except LoginRequired:
         print("Claude Max : login required (claude auth login)")
         return False
@@ -111,6 +125,18 @@ def log(message):
         print(line, file=f)
     if sys.stdout:
         print(line.encode(sys.stdout.encoding, "replace").decode(sys.stdout.encoding), flush=True)
+
+
+def codex_failure(result):
+    # Never include the raw response or the supplied prompt in diagnostics.
+    detail = result.stderr[-2048:].decode("utf-8", "replace")
+    if re.search(r"\b(?:402|429)\b|rate.limit|usage limit|quota|billing|out of credits", detail, re.I):
+        reason = "利用上限・課金関連"
+    elif re.search(r"\b401\b|unauthorized|login expired|not logged in|authentication failed", detail, re.I):
+        reason = "認証エラー"
+    else:
+        reason = "原因未特定"
+    raise Stop(f"Codex 終了コード {result.returncode} {reason}。自動再送なし")
 
 
 def run(*args, data=None, cwd=ROOT, timeout=120, agent=False):
@@ -137,6 +163,8 @@ def run(*args, data=None, cwd=ROOT, timeout=120, agent=False):
         elif result.returncode or cli_json(result.stdout).get("is_error") is True:
             claude_failure(result)
     if result.returncode:
+        if agent and args[0] == "codex":
+            codex_failure(result)
         if agent:
             raise Stop(f"{args[0]} 終了コード {result.returncode}。自動再送なし")
         error = result.stderr.decode("utf-8", "replace")[-500:]
@@ -510,8 +538,7 @@ def guarded_answer(p, path, state, who, ctx, review=None):
     phase = "reply" if review is not None else "review"
     waiting = state.get("auth_wait")
     control()
-    with tempfile.TemporaryDirectory() as tmp:
-        expiry = check_login(tmp)
+    expiry = probe_login()
     if waiting:
         check(waiting["phase"] == phase, "認証待ちの処理が変わりました")
         fresh(p, write=True)
@@ -564,8 +591,7 @@ def process(p):
             check(state["auth_wait"]["phase"] == ("reply" if "review" in state else "review")
                   and "pending_reply" not in state, "認証待ちの記録が不正です")
             # While logged out skip fetch/update entirely. Verify again at actual dispatch.
-            with tempfile.TemporaryDirectory() as tmp:
-                expiry = check_login(tmp)
+            expiry = probe_login()
             if state.get("rejected_expiry") is not None and state["rejected_expiry"] == expiry:
                 return
             fresh(p, write=True)
@@ -652,6 +678,9 @@ def process(p):
             save(path, state)
     except Paused:
         raise
+    except LoginProbeTimeout as exc:
+        # No model call occurred. Preserve any reply, previous vote and rejected expiry.
+        log(prefix + " " + str(exc) + "。次の巡回で認証だけ再確認")
     except LoginRequired as exc:
         if not state.get("auth_wait"):
             phase = "reply" if "review" in state else "review"
@@ -751,8 +780,7 @@ def main():
             setup_stage("P08")
             run("codex","login","status")
             setup_stage("P09")
-            with tempfile.TemporaryDirectory() as tmp:
-                check_login(tmp)
+            probe_login()
             setup_stage("P10")
         _, command = read_control()
         log("GitHub の指示 " + command["mode"])
