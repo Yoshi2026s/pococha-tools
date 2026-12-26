@@ -56,6 +56,8 @@ Codex では `../pococha-catalog` を開き、Claude Code は `../pococha-tag-fo
 
 ## PR のレビュー
 
+[Windows の自動レビュー](../windows-review/README.md)の対象は、`Yoshi2026s` がこのリポジトリの `codex/` または `claude/` で始まるブランチから `main` に出した、下書きではないオープンな PR です。別のアカウントで作成した PR は、次の手順で相手にレビューを依頼してください。
+
 文書だけの PR も原則として実装していない側がレビューします。次の文の〈PR URL〉を置き換え、相手に渡します。
 
 ```text
