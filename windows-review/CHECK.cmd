@@ -27,5 +27,9 @@ if exist "%D%\test.log" (
 )
 if exist "%D%\setup-stage.txt" "%SYS%\findstr.exe" /R /X "P[0-9][0-9]" "%D%\setup-stage.txt" 2>nul
 "%SYS%\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; try { $link=Join-Path ([Environment]::GetFolderPath('Startup')) 'PocochaReview.lnk'; 'Startup : '+(Test-Path -LiteralPath $link); $p=Get-CimInstance Win32_Process -Filter 'Name=''pythonw.exe''' | Where-Object { $_.CommandLine -like '*bridge.py*--watch*' }; 'Worker processes : '+@($p).Count } catch { 'Process check unavailable' }" 2>nul
+if exist "%D%\venv\Scripts\python.exe" if exist "%D%\bridge.py" (
+  "%SYS%\findstr.exe" /L /C:"--status" "%D%\bridge.py" >nul 2>nul
+  if not errorlevel 1 "%D%\venv\Scripts\python.exe" -B "%D%\bridge.py" --status 2>nul
+)
 echo === End of CHECK ===
 pause

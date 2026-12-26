@@ -12,13 +12,13 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
-from urllib.parse import urlsplit, quote
+from urllib.parse import quote
 
 REPO = "Yoshi2026s/pococha-tools"
 OWNER = REPO.split("/")[0]
 ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "PocochaReview"
 CACHE = ROOT / "cache.git"
-EDITABLE = {"index.html", "style.css", "app.js", "tag-maker/index.html", "README.md"}
+EDITABLE = {"tag-maker/index.html", "README.md"}
 AGENTS = {"codex": "Codex", "claude": "Claude Code"}
 VERDICTS = {"approve": "マージ可", "fix": "要修正", "hold": "判定保留"}
 
@@ -245,66 +245,76 @@ def replacements(ctx, edits):
     return out
 
 
+GAMES = ("railway", "wars")
+MOVED = {"tag-maker": "tag-maker", "run/coin": "run/coin"}
+HUB = "https://yoshi2027s.github.io/"
+SITE = "https://yoshi2026s.github.io/pococha-tools/"
+GATEWAY = "https://yoshi1012-play.freefreelife2000.chatgpt.site/"
+
+
+def game_catalog(tools):
+    ids = [t["id"] for t in tools]
+    check(len(ids) == len(set(ids)) and set(ids) == {"quest", "town", *GAMES},
+          "ゲーム登録の過不足または重複")
+    for game in GAMES:
+        tool = next(t for t in tools if t["id"] == game)
+        check(tool["url"] == SITE + "run/" + game + "/", "ゲーム入口が一致しません")
+    return GAMES
+
+
 def smoke(head, changes=None, public=False):
-    """Serve only site files from the exact Git tree in a fresh, offline browser."""
+    """Exercise the current game shims offline. Never request a real game or credential."""
     from playwright.sync_api import sync_playwright
-    import mimetypes
-
     changes = changes or {}
-    origin = "https://review.invalid"
-    assets = {}
     def read(path):
-        if path not in assets:
-            if public:
-                with urlopen(f"https://yoshi2026s.github.io/pococha-tools/{path}?rev={head}", timeout=15) as response:
-                    assets[path] = response.read()
-            else:
-                assets[path] = changes[path].encode() if path in changes else git("show", head+":"+path)
-        return assets[path]
+        if public:
+            with urlopen(SITE + path + "?rev=" + head, timeout=15) as response:
+                return response.read()
+        if path in changes:
+            return changes[path].encode()
+        return git("show", head + ":" + path)
 
-    def serve(route):
-        url = urlsplit(route.request.url)
-        path = url.path[1:]
-        if path in ("", "tag-maker/"):
-            path += "index.html"
-        if (url.scheme != "https" or url.netloc != "review.invalid"
-                or not re.fullmatch(r"[A-Za-z0-9./_-]+", path) or ".." in path
-                or not (path in EDITABLE or path.startswith("assets/")
-                        or path in {"tools.json", "favicon.svg", "site.webmanifest"})):
-            return route.abort()
-        mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
-        if path.endswith(".js"):
-            mime = "text/javascript"
-        route.fulfill(body=read(path), content_type=mime)
-
-    tools = json.loads(read("tools.json"))["tools"]
-    ids = [t["id"] for t in tools if t["public"] is True and t["url"].startswith("https://")]
-    check(ids and len(ids) == len(set(ids)), "公開IDの問題")
+    games = game_catalog(json.loads(read("tools.json"))["tools"])
+    paths = ["run/" + game for game in games] + list(MOVED)
+    documents = {SITE + p + "/": read(p + "/index.html") for p in paths}
+    launcher = read("launch.js")
     with sync_playwright() as pw:
         options = {"channel":"msedge", "chromium_sandbox":True} if os.name == "nt" else {"executable_path":shutil.which("chromium")}
         browser = pw.chromium.launch(**options)
         for width in (390, 1280):
             session = browser.new_context(viewport={"width":width, "height":844}, service_workers="block")
+            calls = []
+            errors = []
+            def serve(route):
+                url = route.request.url
+                if url in documents:
+                    return route.fulfill(body=documents[url], content_type="text/html; charset=utf-8")
+                if url.split("?")[0] == SITE + "launch.js":
+                    return route.fulfill(body=launcher, content_type="text/javascript")
+                if url in {GATEWAY + game + "/index.html" for game in games}:
+                    calls.append(url)
+                    return route.fulfill(status=404, body="", headers={"Access-Control-Allow-Origin":"https://yoshi2026s.github.io"})
+                return route.abort()
             session.route("**/*", serve)
             session.route_web_socket("**/*", lambda ws: ws.close())
             page = session.new_page()
-            errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.set_default_timeout(12000)
-            page.goto(origin)
-            page.wait_for_selector("#grid article")
-            check(page.locator("#grid article").evaluate_all("a=>a.map(e=>e.dataset.id)") == ids, "一覧不一致")
-            check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "横幅超過")
-            page.fill("#search", "xxxx-該当なし-xxxx")
-            check(not page.locator("#grid article").count(), "検索失敗")
-            page.fill("#search", "")
-            page.locator(".preview-open").first.click()
-            page.click("#viewer-zoom-in")
-            page.wait_for_function('document.querySelector("#viewer-image").naturalWidth>0')
-            page.keyboard.press("Escape")
-            page.goto(origin + "/tag-maker/")
-            page.click("#sample")
-            check(page.locator("#list li").count() and not errors, "タグ生成または画面エラー")
+            for path in paths:
+                calls.clear()
+                page.goto(SITE + path + "/")
+                check(page.locator('a[href="' + HUB + '"]').count() == 1, "置き場リンク不一致")
+                if path in MOVED:
+                    target = HUB + MOVED[path] + "/"
+                    check(page.locator('a[href="' + target + '"]').is_visible(), "移転リンク不一致")
+                    check(not calls, "移転先で不要な通信")
+                else:
+                    game = path.split("/")[1]
+                    check(page.locator("body").get_attribute("data-tool") == game, "起動対象不一致")
+                    page.get_by_text("現在非公開です。", exact=True).wait_for()
+                    check(calls == [GATEWAY + game + "/index.html"], "配信確認先が不正")
+                check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "横幅超過")
+                check(not errors, "画面エラー")
             session.close()
         browser.close()
 
@@ -500,9 +510,19 @@ def setup_stage(code):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--status", action="store_true")
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
+    if args.status:
+        # Read only. The real listener alone may acknowledge a request.
+        if not ROOT.exists():
+            print("Not installed")
+            return
+        _, request = read_control()
+        print("GitHub mode:", request["mode"], "received:", request["received"])
+        print("Local pause:", local_pause())
+        return
     ROOT.mkdir(parents=True, exist_ok=True)
     lock = (ROOT / "lock").open("a+b")
     if os.name == "nt":

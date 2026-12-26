@@ -30,7 +30,7 @@ class Flow(unittest.TestCase):
         self.tests = []
         self.status = "success"
         self.edit = True
-        self.ctx = dict(head="a"*40, base="b"*40, paths=["app.js"], files={"app.js":"a"})
+        self.ctx = dict(head="a"*40, base="b"*40, paths=["README.md"], files={"README.md":"a"})
         methods = patch.multiple(b, ROOT=Path(self.temp.name), fetch=lambda *_: None,
                                  github=self.github, context=lambda p:copy.deepcopy(self.ctx),
                                  git=lambda *args:b"b"*40, ask=self.ai,
@@ -63,7 +63,7 @@ class Flow(unittest.TestCase):
         self.people.append(who)
         if self.votes[0] == "edit":
             self.votes.pop(0)
-            return dict(sha="a"*40,reason="private",edits=[dict(path="app.js",old="a",new="b")] if self.edit else [])
+            return dict(sha="a"*40,reason="private",edits=[dict(path="README.md",old="a",new="b")] if self.edit else [])
         return dict(sha=self.ctx["head"], reason="private", verdict=self.votes.pop(0))
 
     def go(self):
@@ -220,6 +220,29 @@ class Flow(unittest.TestCase):
         self.go()
         self.assertEqual(self.people, ["claude","codex"])
         self.assertEqual(self.writes[-1][0],"git/refs/heads/codex/site")
+
+
+class CurrentCatalog(unittest.TestCase):
+    def setUp(self):
+        self.tools = [{"id": name, "url": b.SITE + "run/" + name + "/"}
+                      for name in ("wars", "quest", "railway", "town")]
+
+    def test_current_game_routes(self):
+        self.assertEqual(b.game_catalog(self.tools), ("railway", "wars"))
+
+    def test_removed_root_cannot_be_automerged(self):
+        for path in ("index.html", "style.css", "app.js", "launch.js"):
+            self.assertFalse(b.automated({"paths": [path]}))
+
+    def test_duplicate_or_missing_game(self):
+        for items in (self.tools[:-1], self.tools + self.tools[:1]):
+            with self.assertRaises(b.Stop):
+                b.game_catalog(items)
+
+    def test_wrong_launcher(self):
+        self.tools[0]["url"] = b.SITE + "run/railway/"
+        with self.assertRaises(b.Stop):
+            b.game_catalog(self.tools)
 
 
 if __name__ == "__main__":
