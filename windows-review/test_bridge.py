@@ -17,6 +17,45 @@ def sample():
                 base=dict(ref="main", repo=repo, sha="b"*40))
 
 
+class BrowserDiagnostics(unittest.TestCase):
+    def test_actual_launch_boundary_and_redaction(self):
+        from playwright._impl._errors import TargetClosedError
+        with patch.object(b, "git", return_value=b'{"tools":[]}'), \
+             patch.object(b, "game_catalog", return_value=b.GAMES), \
+             patch("playwright.sync_api.sync_playwright") as runtime:
+            runtime.return_value.__enter__.return_value.chromium.launch.side_effect = TargetClosedError("private")
+            try:
+                b.smoke("a"*40)
+            except TargetClosedError as exc:
+                retry, detail = b.ui_error(exc)
+            else:
+                self.fail("closure not propagated")
+        self.assertTrue(retry)
+        self.assertEqual(detail, "TargetClosedError stage=launch width=0")
+
+    def test_page_crash_callback(self):
+        from playwright.sync_api import Error
+        with patch.object(b, "git", return_value=b'{"tools":[]}'), \
+             patch.object(b, "game_catalog", return_value=b.GAMES), \
+             patch("playwright.sync_api.sync_playwright") as runtime:
+            browser = runtime.return_value.__enter__.return_value.chromium.launch.return_value
+            page = browser.new_context.return_value.new_page.return_value
+            events = {}
+            page.on.side_effect = lambda key, fn:events.update({key:fn})
+            def crash(url):
+                events["crash"]()
+                raise Error("private")
+            page.goto.side_effect = crash
+            try:
+                b.smoke("a"*40)
+            except Error as exc:
+                retry, detail = b.ui_error(exc)
+            else:
+                self.fail("crash not propagated")
+        self.assertTrue(retry)
+        self.assertEqual(detail, "Error stage=navigate width=390 page_crash")
+
+
 class Flow(unittest.TestCase):
     def setUp(self):
         self.p = sample()
@@ -457,6 +496,131 @@ class Flow(unittest.TestCase):
             self.assertEqual(call.call_count,1)
         self.assertNotIn("auth_wait",self.record())
         self.assertFalse(self.writes)
+
+    def test_two_closures_one_vote_one_post_one_merge(self):
+        from playwright._impl._errors import TargetClosedError
+        self.votes = ["approve"]
+        with patch.object(b.time, "sleep") as wait, patch.object(
+                b, "smoke", side_effect=[TargetClosedError("private"), TargetClosedError(), None]) as ui:
+            self.go()
+            self.go()
+        self.assertEqual([c.args[0] for c in wait.call_args_list], [2, 4])
+        self.assertEqual(ui.call_count, 3)
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual([x[0] for x in self.writes], ["issues/8/comments", "graphql"])
+        self.assertEqual(self.record()["ui"]["attempts"], 3)
+        self.assertNotIn("private", (b.ROOT/"activity.log").read_text(encoding="utf8"))
+
+    def test_third_closure_is_terminal_across_scans(self):
+        from playwright._impl._errors import TargetClosedError
+        self.votes = ["approve"]
+        with patch.object(b.time, "sleep"), patch.object(b, "smoke", side_effect=TargetClosedError()) as ui:
+            self.go()
+            snapshot = self.record()
+            self.go()
+        self.assertEqual(ui.call_count, 3)
+        self.assertEqual(self.record(), snapshot)
+        self.assertEqual(snapshot["done"], "stopped")
+        self.assertTrue(snapshot["posted"])
+        self.assertNotIn("tested", snapshot)
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual(len(self.writes), 1)
+
+    def test_closure_keeps_budget_after_pause(self):
+        from playwright._impl._errors import TargetClosedError
+        self.votes = ["approve"]
+        def stop(delay):
+            self.command["mode"] = "stop"
+        with patch.object(b.time, "sleep", side_effect=stop), patch.object(
+                b, "smoke", side_effect=TargetClosedError()) as ui, self.assertRaises(b.Paused):
+            self.go()
+        self.assertEqual(ui.call_count, 1)
+        self.command["mode"] = "start"
+        with patch.object(b.time, "sleep"), patch.object(b, "smoke", side_effect=TargetClosedError()) as ui:
+            self.go()
+        self.assertEqual(ui.call_count, 2)
+        self.assertEqual(self.record()["done"], "stopped")
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual(len(self.writes), 1)
+
+    def test_revision_change_aborts_ui_retry(self):
+        from playwright._impl._errors import TargetClosedError
+        self.votes = ["approve"]
+        def race(_):
+            self.p["head"]["sha"] = "e"*40
+        with patch.object(b.time, "sleep", side_effect=race), patch.object(
+                b, "smoke", side_effect=TargetClosedError()) as ui:
+            self.go()
+        self.assertEqual(ui.call_count, 1)
+        self.assertEqual(self.record()["done"], "stopped")
+        self.assertEqual(len(self.writes), 1)
+
+    def test_timeout_and_text_do_not_trigger_ui_retry(self):
+        from playwright.sync_api import TimeoutError, Error
+        for exc in (TimeoutError("TargetClosedError"), Error("Page crashed"),
+                    b.Stop("TargetClosedError"), OSError("closed")):
+            with self.subTest(exc=type(exc)), patch.object(b, "smoke", side_effect=exc) as ui:
+                with self.assertRaises(type(exc)):
+                    b.verify_ui(b.ROOT/"test.json", {}, p=self.p)
+                self.assertEqual(ui.call_count, 1)
+
+    def test_fix_retries_only_ui(self):
+        from playwright._impl._errors import TargetClosedError
+        self.votes = ["fix","edit"]
+        with patch.object(b.time, "sleep"), patch.object(
+                b, "smoke", side_effect=[TargetClosedError(), None]) as ui:
+            self.go()
+            self.go()
+        self.assertEqual(ui.call_count, 2)
+        self.assertEqual(ui.call_args_list[0], ui.call_args_list[1])
+        self.assertEqual(self.people, ["claude", "codex"])
+        self.assertEqual([x[0] for x in self.writes],
+                         ["issues/8/comments","git/trees","git/commits","git/refs/heads/codex/site"])
+
+    def test_merge_interrupted_after_send_is_never_replayed(self):
+        self.votes = ["approve"]
+        with patch.object(b, "squash", side_effect=SystemExit) as merge:
+            with self.assertRaises(SystemExit):
+                self.go()
+            self.go()
+        self.assertEqual(merge.call_count, 1)
+        self.assertEqual(self.record()["done"], "stopped")
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual(len(self.writes), 1)
+
+    def test_interruption_during_ui_is_not_automatic_success(self):
+        self.votes = ["approve"]
+        with patch.object(b, "smoke", side_effect=SystemExit) as ui:
+            with self.assertRaises(SystemExit):
+                self.go()
+            self.go()
+        self.assertEqual(ui.call_count, 1)
+        self.assertEqual(self.record()["done"], "stopped")
+        self.assertEqual(len(self.writes), 1)
+
+    def test_pages_bound_survives_multiple_scans(self):
+        from playwright._impl._errors import TargetClosedError
+        pending = b.ROOT/"pages-8.json"
+        b.save(pending, {"sha":"c"*40})
+        with patch.object(b, "api", return_value={"status":"built","commit":"c"*40}), \
+             patch.object(b.time, "sleep"), patch.object(b, "smoke", side_effect=TargetClosedError()) as ui:
+            for _ in range(4):
+                b.check_pages()
+        self.assertEqual(ui.call_count, 3)
+        self.assertEqual(json.loads(pending.read_text())["ui_stop"], "TargetClosedError")
+        self.assertFalse(pending.with_suffix(".checked").exists())
+        self.assertFalse(self.people or self.writes)
+
+    def test_pages_retry_only_on_same_deployment(self):
+        from playwright._impl._errors import TargetClosedError
+        pending = b.ROOT/"pages-8.json"
+        b.save(pending, {"sha":"c"*40})
+        with patch.object(b, "api", side_effect=[{"status":"built","commit":s*40} for s in "cd"]), \
+             patch.object(b.time, "sleep"), patch.object(b, "smoke", side_effect=TargetClosedError()) as ui:
+            b.check_pages()
+        self.assertEqual(ui.call_count, 1)
+        self.assertTrue(pending.exists())
+        self.assertFalse(self.people or self.writes)
 
 
 class ModelOutput(unittest.TestCase):
