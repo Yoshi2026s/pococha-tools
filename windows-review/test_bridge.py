@@ -459,6 +459,47 @@ class Flow(unittest.TestCase):
         self.assertFalse(self.writes)
 
 
+class ModelOutput(unittest.TestCase):
+    def setUp(self):
+        self.obj = dict(sha="a"*40,reason="確認",verdict="approve")
+        self.raw = json.dumps(self.obj)
+
+    def test_plain_bom_or_single_fenced_object(self):
+        for text in (self.raw, "\ufeff "+self.raw, "```json\n"+self.raw+"\n```",
+                     "```JSON\r\n"+self.raw+"\r\n```", "```\n"+self.raw+"\n```"):
+            self.assertEqual(b.parse_answer("claude",text), self.obj)
+
+    def test_reject_prose_or_ambiguous_verdict(self):
+        for text in (None, "", "private "+self.raw, self.raw+" private", "[]",
+                     self.raw+self.raw, '{"verdict":"fix","verdict":"approve"}',
+                     "```json\n"+self.raw+"\n```\n```json\n"+self.raw+"\n```"):
+            with self.assertRaises(b.Stop) as error:
+                b.parse_answer("claude",text)
+            self.assertNotIn("private",str(error.exception))
+
+    def test_cli_envelope_and_result_diagnosed_separately(self):
+        for payload,label in [(b"","標準出力が空"),(b"private","標準出力の JSON"),
+                              (b'{"is_error":false,"result":""}',"回答本文が空"),
+                              (b'{"is_error":false,"result":"private"}',"回答本文の JSON")]:
+            with patch.object(b,"run",return_value=payload),self.assertRaises(b.Stop) as error:
+                b.ask("claude","sample")
+            self.assertIn(label,str(error.exception))
+            self.assertNotIn("private",str(error.exception))
+
+    def test_fence_does_not_bypass_sha_or_schema(self):
+        for change in ({"sha":"b"*40}, {"verdict":"ok"}, {"also":"fix"}, {"reason":""}):
+            text = "```json\n"+json.dumps(dict(self.obj,**change))+"\n```"
+            payload = json.dumps(dict(is_error=False,result=text)).encode()
+            with patch.object(b,"run",return_value=payload), patch.object(b,"control"), self.assertRaises(b.Stop):
+                b.answer("claude",{"head":"a"*40})
+
+    def test_github_bad_json_is_distinguishable(self):
+        with patch.object(b,"run",return_value=b"private"), self.assertRaises(b.Stop) as error:
+            b.github("pulls/51")
+        self.assertIn("GitHub", str(error.exception))
+        self.assertNotIn("private",str(error.exception))
+
+
 class Authentication(unittest.TestCase):
     def setUp(self):
         self.logged = dict(loggedIn=True, authMethod="claude.ai", subscriptionType="max")
