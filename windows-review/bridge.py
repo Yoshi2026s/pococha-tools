@@ -1,5 +1,6 @@
 """Windows review worker for Yoshi2026s/pococha-tools. No checkout of PR code."""
 import argparse
+import base64
 import datetime as dt
 import json
 import os
@@ -11,13 +12,13 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
-from urllib.parse import urlsplit, quote
+from urllib.parse import quote
 
 REPO = "Yoshi2026s/pococha-tools"
 OWNER = REPO.split("/")[0]
 ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "PocochaReview"
 CACHE = ROOT / "cache.git"
-EDITABLE = {"index.html", "style.css", "app.js", "tag-maker/index.html", "README.md"}
+EDITABLE = {"tag-maker/index.html", "README.md"}
 AGENTS = {"codex": "Codex", "claude": "Claude Code"}
 VERDICTS = {"approve": "マージ可", "fix": "要修正", "hold": "判定保留"}
 
@@ -56,11 +57,68 @@ def run(*args, data=None, cwd=ROOT, timeout=120, agent=False):
     return result.stdout
 
 
-def api(path, method="GET", body=None):
+CONTROL_BRANCH = "review-control"
+CONTROL_PATH = "contents/review-control.json"
+
+
+class Paused(Exception):
+    """Temporary pause. Keep completed work eligible for resumption."""
+
+
+def github(path, method="GET", body=None):
     args = ["gh", "api", "--method", method, f"repos/{REPO}/{path}"]
     if body is not None:
         args.extend(["--input", "-"])
     return json.loads(run(*args, data=json.dumps(body) if body is not None else None))
+
+
+def local_pause():
+    return any((ROOT / flag).exists() for flag in ("STOP", "PAUSE"))
+
+
+def read_control():
+    item = github(CONTROL_PATH + "?ref=" + CONTROL_BRANCH)
+    check(item["type"] == "file" and item["encoding"] == "base64"
+          and re.fullmatch("[0-9a-f]{40}", item["sha"]), "制御ファイルの形式が不正です")
+    raw = base64.b64decode("".join(item["content"].split()), validate=True)
+    check(len(raw) <= 512, "制御ファイルが大きすぎます")
+    value = json.loads(raw)
+    check(isinstance(value, dict) and set(value) == {"id", "mode", "received"}
+          and re.fullmatch("[0-9a-f]{32}", value["id"])
+          and value["mode"] in ("start", "stop")
+          and (type(value["received"]) is bool or value["received"] is None),
+          "制御ファイルの内容が不正です")
+    return item["sha"], value
+
+
+def control():
+    if local_pause():
+        raise Paused("PC で停止中")
+    try:
+        sha, value = read_control()
+        if value["received"] is False:
+            # Compare-and-swap: a later request wins even while acknowledging.
+            value["received"] = True
+            data = (json.dumps(value, separators=(",", ":")) + "\n").encode()
+            github(CONTROL_PATH, "PUT", dict(branch=CONTROL_BRANCH, sha=sha,
+                   message="Acknowledge review worker request",
+                   content=base64.b64encode(data).decode("ascii")))
+            _, latest = read_control()
+            if latest != value:
+                raise Paused("指示が更新されました")
+    except Paused:
+        raise
+    except Exception as exc:
+        raise Paused(f"指示を確認できないため待機 ({type(exc).__name__})") from exc
+    if local_pause() or value["mode"] == "stop":
+        raise Paused("自動連携を停止中")
+    return value["id"]
+
+
+def api(path, method="GET", body=None):
+    if method != "GET":
+        control()
+    return github(path, method, body)
 
 
 def git(*args):
@@ -70,11 +128,22 @@ def git(*args):
 def fetch(n, base, head):
     if not CACHE.exists():
         run("git", "init", "--bare", str(CACHE))
-    git("fetch", "--no-tags", "--quiet", f"https://github.com/{REPO}.git",
-        "refs/heads/main", f"refs/pull/{n}/head")
     for sha in (base, head):
         check(re.fullmatch("[0-9a-f]{40}", sha), "SHA が不正です")
-        git("cat-file", "-e", sha + "^{commit}")
+    # The PR API can be ahead of refs/pull immediately after a push.
+    # Wait for exactly the requested objects. Never substitute another revision.
+    for delay in (0, 3, 8):
+        if delay:
+            time.sleep(delay)
+        git("fetch", "--no-tags", "--quiet", f"https://github.com/{REPO}.git",
+            "refs/heads/main", f"refs/pull/{n}/head")
+        try:
+            for sha in (base, head):
+                git("cat-file", "-e", sha + "^{commit}")
+            return
+        except Stop:
+            if delay == 8:
+                raise Paused("対象コミットの反映待ち。次回に再確認します")
 
 
 def eligible(p):
@@ -97,8 +166,7 @@ def fresh(p, write=False):
           and all(q[k]["sha"] == p[k]["sha"] for k in ("base", "head"))
           and q["title"] == p["title"] and q["body"] == p["body"], "PR が変化しました")
     if write:
-        check(not held(q) and not held(p) and not q.get("auto_merge")
-              and not (ROOT / "PAUSE").exists(), "保留中です")
+        check(not held(q) and not held(p) and not q.get("auto_merge"), "保留中です")
     return q
 
 
@@ -107,7 +175,6 @@ def notify(p, who, verdict):
     check(who in AGENTS and verdict in VERDICTS, "投稿の形式が不正です")
     body = f"担当：{AGENTS[who]}\n判定：{VERDICTS[verdict]}\n対象 SHA：`{p['head']['sha']}`"
     fresh(p)
-    check(not (ROOT / "PAUSE").exists(), "一時停止")
     api(f"issues/{p['number']}/comments", "POST", {"body": body})
 
 
@@ -167,6 +234,7 @@ def prompt(ctx, review=None):
 
 
 def answer(who, ctx, review=None):
+    control()
     result = ask(who, prompt(ctx, review))
     check(result.get("sha") == ctx["head"] and isinstance(result.get("reason"), str)
           and result["reason"].strip(), "SHA または理由が不正です")
@@ -188,66 +256,77 @@ def replacements(ctx, edits):
     return out
 
 
+GAMES = ("railway", "wars")
+MOVED = {"tag-maker": "tag-maker", "run/coin": "run/coin"}
+HUB = "https://yoshi2027s.github.io/"
+SITE = "https://yoshi2026s.github.io/pococha-tools/"
+GATEWAY = "https://yoshi1012-play.freefreelife2000.chatgpt.site/"
+
+
+def game_catalog(tools):
+    ids = [t["id"] for t in tools]
+    check(len(ids) == len(set(ids)) and set(ids) == {"quest", "town", *GAMES},
+          "ゲーム登録の過不足または重複")
+    check(all(type(t.get("public")) is bool for t in tools), "公開状態の形式が不正です")
+    for game in GAMES:
+        tool = next(t for t in tools if t["id"] == game)
+        check(tool["url"] == SITE + "run/" + game + "/", "ゲーム入口が一致しません")
+    return GAMES
+
+
 def smoke(head, changes=None, public=False):
-    """Serve only site files from the exact Git tree in a fresh, offline browser."""
+    """Exercise the current game shims offline. Never request a real game or credential."""
     from playwright.sync_api import sync_playwright
-    import mimetypes
-
     changes = changes or {}
-    origin = "https://review.invalid"
-    assets = {}
     def read(path):
-        if path not in assets:
-            if public:
-                with urlopen(f"https://yoshi2026s.github.io/pococha-tools/{path}?rev={head}", timeout=15) as response:
-                    assets[path] = response.read()
-            else:
-                assets[path] = changes[path].encode() if path in changes else git("show", head+":"+path)
-        return assets[path]
+        if public:
+            with urlopen(SITE + path + "?rev=" + head, timeout=15) as response:
+                return response.read()
+        if path in changes:
+            return changes[path].encode()
+        return git("show", head + ":" + path)
 
-    def serve(route):
-        url = urlsplit(route.request.url)
-        path = url.path[1:]
-        if path in ("", "tag-maker/"):
-            path += "index.html"
-        if (url.scheme != "https" or url.netloc != "review.invalid"
-                or not re.fullmatch(r"[A-Za-z0-9./_-]+", path) or ".." in path
-                or not (path in EDITABLE or path.startswith("assets/")
-                        or path in {"tools.json", "favicon.svg", "site.webmanifest"})):
-            return route.abort()
-        mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
-        if path.endswith(".js"):
-            mime = "text/javascript"
-        route.fulfill(body=read(path), content_type=mime)
-
-    tools = json.loads(read("tools.json"))["tools"]
-    ids = [t["id"] for t in tools if t["public"] is True and t["url"].startswith("https://")]
-    check(ids and len(ids) == len(set(ids)), "公開IDの問題")
+    games = game_catalog(json.loads(read("tools.json"))["tools"])
+    paths = ["run/" + game for game in games] + list(MOVED)
+    documents = {SITE + p + "/": read(p + "/index.html") for p in paths}
+    launcher = read("launch.js")
     with sync_playwright() as pw:
         options = {"channel":"msedge", "chromium_sandbox":True} if os.name == "nt" else {"executable_path":shutil.which("chromium")}
         browser = pw.chromium.launch(**options)
         for width in (390, 1280):
             session = browser.new_context(viewport={"width":width, "height":844}, service_workers="block")
+            calls = []
+            errors = []
+            def serve(route):
+                url = route.request.url
+                if url in documents:
+                    return route.fulfill(body=documents[url], content_type="text/html; charset=utf-8")
+                if url.split("?")[0] == SITE + "launch.js":
+                    return route.fulfill(body=launcher, content_type="text/javascript")
+                if url in {GATEWAY + game + "/index.html" for game in games}:
+                    calls.append(url)
+                    return route.fulfill(status=404, body="", headers={"Access-Control-Allow-Origin":"https://yoshi2026s.github.io"})
+                return route.abort()
             session.route("**/*", serve)
             session.route_web_socket("**/*", lambda ws: ws.close())
             page = session.new_page()
-            errors = []
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.set_default_timeout(12000)
-            page.goto(origin)
-            page.wait_for_selector("#grid article")
-            check(page.locator("#grid article").evaluate_all("a=>a.map(e=>e.dataset.id)") == ids, "一覧不一致")
-            check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "横幅超過")
-            page.fill("#search", "xxxx-該当なし-xxxx")
-            check(not page.locator("#grid article").count(), "検索失敗")
-            page.fill("#search", "")
-            page.locator(".preview-open").first.click()
-            page.click("#viewer-zoom-in")
-            page.wait_for_function('document.querySelector("#viewer-image").naturalWidth>0')
-            page.keyboard.press("Escape")
-            page.goto(origin + "/tag-maker/")
-            page.click("#sample")
-            check(page.locator("#list li").count() and not errors, "タグ生成または画面エラー")
+            for path in paths:
+                calls.clear()
+                page.goto(SITE + path + "/")
+                check(page.locator('a[href="' + HUB + '"]').count() == 1, "置き場リンク不一致")
+                if path in MOVED:
+                    target = HUB + MOVED[path] + "/"
+                    check(page.locator('a[href="' + target + '"]').is_visible(), "移転リンク不一致")
+                    check(not calls, "移転先で不要な通信")
+                else:
+                    game = path.split("/")[1]
+                    check(page.locator("body").get_attribute("data-tool") == game, "起動対象不一致")
+                    page.get_by_text("現在非公開です。", exact=True).wait_for()
+                    check(calls == [GATEWAY + game + "/index.html"], "配信確認先が不正")
+                check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "横幅超過")
+                check(not errors, "画面エラー")
             session.close()
         browser.close()
 
@@ -287,7 +366,7 @@ def save(path, value):
 def automated(ctx):
     # Review sensitive changes but never let the worker change its own controls.
     for path in ctx["paths"]:
-        if path in {"windows-review/"+f for f in ("bridge.py","test_bridge.py","START.cmd","STOP.cmd","README.md")}:
+        if path in {"windows-review/"+f for f in ("bridge.py","test_bridge.py","START.cmd","STOP.cmd","CHECK.cmd","README.md")}:
             # Only the exact installer the owner has already chosen may pass.
             bundled = Path(__file__).resolve().parent / Path(path).name
             if bundled.is_file() and bundled.read_bytes().replace(b"\r\n", b"\n") == git("show", ctx["head"]+":"+path):
@@ -363,13 +442,17 @@ def process(p):
                 log(prefix+" squash マージ完了 "+merged["sha"])
                 save(path, state)
                 return
-            check(rounds < 2, "2往復が完了。Yoshi の判断待ち")
             fresh(p, write=True)
-            rounds += 1
-            save(countfile, rounds)
-            reply = answer(implementer, ctx, review)
-            state.setdefault("exchange", []).append({"review":review, "reply":reply})
-            save(path, state)
+            if "pending_reply" not in state:
+                check(rounds < 2, "2往復が完了。Yoshi の判断待ち")
+                reply = answer(implementer, ctx, review)
+                rounds += 1
+                save(countfile, rounds)
+                state.setdefault("exchange", []).append({"review":review, "reply":reply})
+                state["pending_reply"] = reply
+                save(path, state)
+            reply = state["pending_reply"]
+            control()
             changes = replacements(ctx, reply["edits"])
             if changes:
                 smoke(head, changes)
@@ -379,9 +462,12 @@ def process(p):
                 log(prefix+" 修正を反映。次の巡回で再レビュー")
                 return
             ctx["exchange"] = state["exchange"]
+            state.pop("pending_reply")
             state.pop("review")
             state.pop("posted")
             save(path, state)
+    except Paused:
+        raise
     except Exception as exc:
         state["done"] = "stopped"
         state["error"] = str(exc)[:1200]
@@ -405,11 +491,11 @@ def check_pages():
 
 
 def scan(dry=False):
-    if (ROOT / "PAUSE").exists() and not dry:
-        return
+    if not dry:
+        control()
     for p in api("pulls?state=open&base=main&per_page=100"):
-        if not dry and (ROOT / "PAUSE").exists():
-            break
+        if not dry:
+            control()
         if not eligible(p):
             continue
         if dry:
@@ -428,33 +514,77 @@ def scan(dry=False):
         check_pages()
 
 
+def setup_stage(code):
+    if os.name == "nt":
+        (ROOT / "setup-stage.txt").write_text(code + "\n", encoding="ascii")
+        log("セットアップ " + code)
+
+
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--status", action="store_true")
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
+    if args.status:
+        # Read only. The real listener alone may acknowledge a request.
+        if not ROOT.exists():
+            print("Not installed")
+            return
+        _, request = read_control()
+        print("GitHub mode:", request["mode"], "received:", request["received"])
+        print("Local pause:", local_pause())
+        return
     ROOT.mkdir(parents=True, exist_ok=True)
     lock = (ROOT / "lock").open("a+b")
     if os.name == "nt":
         import msvcrt
-        lock.seek(0)
-        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        deadline = time.monotonic() + 960
+        while True:
+            lock.seek(0)
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                if args.once or args.watch or not local_pause() or time.monotonic() >= deadline:
+                    raise
+                print("Waiting for the previous worker to stop...", flush=True)
+                time.sleep(5)
     if not (args.watch or args.once):
         if os.name == "nt":
+            setup_stage("P07")
             check(run("gh","api","user","--jq",".login").strip().decode().lower()==OWNER.lower(), "GitHub ログイン名が異なります")
+            setup_stage("P08")
             run("codex","login","status")
+            setup_stage("P09")
             run("claude","auth","status")
+            setup_stage("P10")
+        _, command = read_control()
+        log("GitHub の指示 " + command["mode"])
         scan(dry=True)
         return
     log("監視を開始しました")
+    previous = None
+    next_scan = 0
     while not (ROOT / "STOP").exists():
         try:
-            scan()
+            request = control()
+            if request != previous or time.monotonic() >= next_scan:
+                if request != previous:
+                    log("自動連携を開始・再開しました")
+                previous = request
+                scan()
+                next_scan = time.monotonic() + 300
+        except Paused as exc:
+            if previous != str(exc):
+                log(str(exc))
+            previous = str(exc)
         except Exception as exc:
             log("巡回エラー "+str(exc)[:500])
-        if not args.watch or (ROOT / "STOP").exists():
+            next_scan = time.monotonic() + 300
+        if not args.watch:
             return
-        for _ in range(60):
+        for _ in range(6):
             if (ROOT / "STOP").exists():
                 return
             time.sleep(5)
