@@ -358,10 +358,10 @@ def update_branch(p):
     head, base = p["head"]["sha"], p["base"]["sha"]
     candidate = p.get("merge_commit_sha") or ""
     if not re.fullmatch("[0-9a-f]{40}",candidate):
-        raise Paused("テストマージの反映待ち")
+        return None
     test = api("git/commits/"+candidate)
     if test["sha"] != candidate or [parent["sha"] for parent in test["parents"]] != [base,head]:
-        raise Paused("テストマージの更新待ち")
+        return None
     return advance(p, test["tree"]["sha"], [head,base], "main の変更を取り込み")
 
 
@@ -441,7 +441,9 @@ def process(p):
             if q["mergeable"] is None:
                 return
             check(q["mergeable"] is True, "main との競合")
-            update_branch(q)
+            if not update_branch(q):
+                log(prefix+" テストマージの更新待ち。次の巡回で再確認します")
+                return
             log(prefix+" main を取り込み。新しい SHA で再確認します")
             state["done"] = "updated"
             save(path, state)
@@ -474,6 +476,7 @@ def process(p):
                 merged = squash(p)
                 state["done"] = "merged"
                 state["merge_sha"] = merged
+                save(path, state)
                 save(ROOT / f"pages-{n}.json", {"sha":merged})
                 log(prefix+" squash マージ完了 "+merged)
                 return

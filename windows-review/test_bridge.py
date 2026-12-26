@@ -88,6 +88,31 @@ class Flow(unittest.TestCase):
         self.assertEqual(args["authorEmail"],"332906570+Yoshi2026s@users.noreply.github.com")
         self.assertEqual(args["commitBody"],"")
 
+    def test_merge_saved_for_restart(self):
+        self.votes=["approve"]
+        self.go()
+        state=json.loads(next(b.ROOT.glob("pr-8-*.json")).read_text(encoding="utf-8"))
+        self.assertEqual((state["done"],state["merge_sha"]),("merged","c"*40))
+        self.assertEqual(json.loads((b.ROOT/"pages-8.json").read_text()),{"sha":"c"*40})
+        before=copy.deepcopy(self.writes)
+        self.go()
+        self.assertEqual(self.writes,before)
+
+    def test_pending_preview_does_not_block_next_pr_or_pages(self):
+        other=dict(self.p,number=9)
+        def listing(path,*args):
+            if path.startswith("pulls?"):
+                return [self.p,other]
+            if path=="pulls/9":
+                return other
+            return self.github(path,*args)
+        self.votes=["approve"]
+        with patch.object(b,"github",side_effect=listing),patch.object(b,"git",side_effect=[b"0"*40,b"b"*40]),patch.object(b,"check_pages") as pages:
+            b.scan()
+        pages.assert_called_once_with()
+        self.assertFalse(list(b.ROOT.glob("pr-8-*.json")))
+        self.assertEqual([w[0] for w in self.writes],["issues/9/comments","graphql"])
+
     def test_fix_then_second_review(self):
         self.votes = ["fix","edit","approve"]
         self.go()
@@ -167,8 +192,8 @@ class Flow(unittest.TestCase):
             return self.github(path,*args)
         with patch.object(b,"github",side_effect=preview):
             for pos in [0,1]:
-                with patch.dict(test["parents"][pos],sha="0"*40),self.assertRaises(b.Paused):
-                    b.update_branch(self.p)
+                with patch.dict(test["parents"][pos],sha="0"*40):
+                    self.assertIsNone(b.update_branch(self.p))
             self.assertFalse(self.writes)
             b.update_branch(self.p)
         path, body = self.writes[0]
