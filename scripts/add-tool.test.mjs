@@ -27,7 +27,7 @@ test('prepare a private entry and preserve both checkouts on rejection', {skip:!
     fs.copyFileSync(join(root,src),join(dir,file));
     return {file,caption};
   });
-  const spec={id:'qa-sample-2',name:'動作確認',icon:'✨',category:'調べる',
+  const spec={id:'qa-sample-2',name:'動作確認',icon:'✨',category:'遊ぶ',
     description:'登録テスト',public:true,ownerOnly:false,files:['index.html'],previews};
   write('tool.json',JSON.stringify(spec));
   write('hub/tools.json','{"tools":[]}');

@@ -3,7 +3,7 @@ import {readFileSync, writeFileSync, realpathSync, existsSync, unlinkSync} from 
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-import {validateCatalog} from './validate-catalog.mjs';
+import {validateCatalog, validateGameCategory} from './validate-catalog.mjs';
 
 const base = fileURLToPath(new URL('../', import.meta.url));
 const json = file => JSON.parse(readFileSync(file,'utf8'));
@@ -12,7 +12,7 @@ const format = value => JSON.stringify(value, null, 2) + '\n';
 export async function addTool(specFile, dist, gateway, hub=base) {
   const {id, name, category, description, icon, previews, files} = json(specFile);
   assert(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id) && typeof id === 'string' && id.length <= 40);
-  assert(['配信・応援','調べる','遊ぶ'].includes(category));
+  validateGameCategory(category);
   assert([icon,name,description].every(v => typeof v === 'string' && v.trim()));
   assert(Array.isArray(files) && files.includes('index.html'));
   assert(Array.isArray(previews) && previews.length >= 9 && previews.length <= 10);
