@@ -20,3 +20,11 @@ test('only games are accepted, including when editing the catalog directly', () 
   for (const category of ['配信・応援','調べる','遊ぶ ',undefined,null,'',false,['遊ぶ']])
     assert.throws(() => validateCatalog([{...entry, category}], fake), /カテゴリ/);
 });
+
+test('tool and reserved ids are refused, and new games start owner-only at their own URL', () => {
+  for (const id of ['meter','tagmaker','coin','library','challenge','log','daily-items','record','sun','play','admin','status','profile'])
+    assert.throws(() => validateCatalog([{...entry, id, public:true, ownerOnly:false, url:'https://example.com/'}], fake),
+      /使用できないIDまたは重複/, id);
+  for (const change of [{public:true},{ownerOnly:false},{ownerOnly:undefined},{url:'https://example.com/'}])
+    assert.throws(() => validateCatalog([{...entry, ...change}], fake));
+});

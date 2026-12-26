@@ -7,9 +7,11 @@ export function validateGameCategory(category) {
 }
 
 export function validateCatalog(tools, read) {
-  // Only the pre-existing integrations have their own start URL.
-  const existing = new Set(['meter','tagmaker','coin','railway','wars','library','challenge']);
-  const reserved = new Set(['status','control','settings','constructor','moe-photo-watch','profile']);
+  // Only these two games have their own start URL.
+  const existing = new Set(['railway','wars']);
+  // Keep the hub's tools, retired entries and gateway paths out of the game registry.
+  const reserved = new Set(['status','control','settings','constructor','moe-photo-watch','profile','record','sun','play','admin',
+    'meter','tagmaker','coin','library','challenge','log','daily-items']);
   const seenIds = new Set();
   for (const {id, name, category, url, ownerOnly, public:published, previews = []} of tools) {
     assert(typeof id === 'string' && id.length <= 40 && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id));
