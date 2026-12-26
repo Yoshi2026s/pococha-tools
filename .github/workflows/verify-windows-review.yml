@@ -21,4 +21,4 @@ jobs:
         run: python -X utf8 -m unittest -v test_bridge
       - name: Test Microsoft Edge with requests intercepted
         working-directory: windows-review
-        run: python -X utf8 -c "from pathlib import Path; import bridge as b; b.ROOT=Path.cwd().parent; b.CACHE=b.ROOT/'.git'; b.smoke('HEAD'); print('Edge smoke passed at widths 390 and 1280')"
+        run: python -X utf8 -c "from pathlib import Path; import bridge as b; b.ROOT.mkdir(parents=True,exist_ok=True); b.CACHE=Path.cwd().parent/'.git'; b.smoke('HEAD'); print('Edge smoke passed at widths 390 and 1280')"
