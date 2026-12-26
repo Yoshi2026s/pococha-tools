@@ -29,6 +29,7 @@ call :stage P03
 "%PY%" -m pip install --disable-pip-version-check playwright==1.62.0 || goto fail
 call :stage P04
 "%PY%" -B test_bridge.py > "%DEST%\test.log" 2>&1 || goto fail
+"%PY%" -B bridge.py --check-login || goto fail
 call :stage P05
 if exist "%DEST%\bridge.py" (
   echo An existing worker is installed. Its current operation may need time to finish.

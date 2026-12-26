@@ -29,6 +29,77 @@ class Stop(Exception):
     """Stop work on this revision without merging."""
 
 
+class LoginRequired(Stop):
+    """Only a confirmed login failure may wait for authentication."""
+
+
+def cli_json(raw):
+    try:
+        value = json.loads(raw)
+    except (ValueError, UnicodeError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def claude_failure(result):
+    # CLI errors may be in stdout even when stderr is empty. Never log raw payloads.
+    data = cli_json(result.stdout)
+    status = data.get("api_error_status")
+    status = str(status) if re.fullmatch("[45][0-9]{2}", str(status)) else ""
+    prefix = f"Claude Code 終了コード {result.returncode}" + (f" HTTP {status}" if status else "")
+    reason = str(data.get("result", ""))[:500] + " " + result.stderr[:500].decode("utf-8", "replace")
+    if status in ("402", "429") or re.search(r"rate.limit|usage limit|out of credits|billing|quota", reason, re.I):
+        raise Stop(prefix + " 利用上限・課金関連。自動再送なし")
+    if status == "401" or (not status and re.search(
+            r"login (?:expired|reached its time limit)|not logged in|please (?:run /login|log in again)|"
+            r"authentication_error|oauth token (?:has )?expired", reason, re.I)):
+        raise LoginRequired(prefix + " 認証が必要")
+    if status == "403":
+        raise Stop(prefix + " 権限エラー")
+    if status.startswith("5"):
+        raise Stop(prefix + " サービスエラー")
+    raise Stop(prefix + " 原因未特定。自動再送なし")
+
+
+def check_login(cwd):
+    info = cli_json(run("claude", "auth", "status", cwd=cwd, timeout=30, agent=True))
+    if info.get("loggedIn") is False:
+        raise LoginRequired("Claude Code 未ログイン・期限切れ")
+    expiry = info.get("loginExpiresAt")
+    if expiry is not None:
+        try:
+            if type(expiry) in (float, int) and 0 < expiry < 10**14:
+                deadline = expiry / 1000 if expiry > 10**11 else expiry
+            else:
+                parsed = dt.datetime.fromisoformat(expiry.replace("Z", "+00:00"))
+                if parsed.tzinfo is None:
+                    raise ValueError
+                deadline = parsed.timestamp()
+        except (ValueError, AttributeError, OSError, OverflowError, TypeError):
+            raise Stop("Claude Code の認証期限を確認できません") from None
+        if deadline <= time.time():
+            raise LoginRequired("Claude Code ログイン期限切れ")
+    check(info.get("loggedIn") is True and info.get("authMethod") == "claude.ai"
+          and str(info.get("subscriptionType", "")).lower() == "max",
+          "Claude Max の契約認証を確認できません。API への切替なし")
+    return expiry
+
+
+def login_diagnostic():
+    """Do not print account identifiers or any part of the CLI payload."""
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            check_login(tmp)
+    except LoginRequired:
+        print("Claude Max : login required (claude auth login)")
+        return False
+    except (Stop, OSError, subprocess.SubprocessError):
+        print("Claude Max : unable to verify subscription login")
+        return False
+    print("Claude Max : subscription login verified")
+    return True
+
+
 def check(ok, message):
     if not ok:
         raise Stop(message)
@@ -48,12 +119,26 @@ def run(*args, data=None, cwd=ROOT, timeout=120, agent=False):
     env = dict(os.environ, GH_PROMPT_DISABLED="1", GIT_TERMINAL_PROMPT="0")
     if agent:
         for key in ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN",
-                    "ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
+                    "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_AUTH_TOKEN",
+                    "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_BASE_URL", "ANTHROPIC_PROFILE",
+                    "ANTHROPIC_FEDERATION_RULE_ID", "CLAUDE_CODE_USE_BEDROCK",
+                    "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"):
             env.pop(key, None)
+        env["CLAUDE_CODE_DISABLE_FAST_MODE"] = "1"
     result = subprocess.run([exe, *args[1:]], cwd=cwd, capture_output=True, timeout=timeout,
                             input=(data or "").encode(), env=env,
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if args[0] == "claude" and agent:
+        if args[1:] == ("auth", "status"):
+            if result.returncode == 1 and cli_json(result.stdout).get("loggedIn") is False:
+                raise LoginRequired("Claude Code 未ログイン・期限切れ")
+            if result.returncode:
+                claude_failure(result)
+        elif result.returncode or cli_json(result.stdout).get("is_error") is True:
+            claude_failure(result)
     if result.returncode:
+        if agent:
+            raise Stop(f"{args[0]} 終了コード {result.returncode}。自動再送なし")
         error = result.stderr.decode("utf-8", "replace")[-500:]
         raise Stop(f"{args[0]} 終了コード {result.returncode} {error}")
     return result.stdout
@@ -188,7 +273,7 @@ def ask(who, prompt):
             raw = run("claude", "-p", "--output-format", "json", "--tools", "",
                       "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
                       "--effort", "high", data=prompt, cwd=tmp, timeout=900, agent=True)
-            envelope = json.loads(raw)
+            envelope = cli_json(raw)
             check(envelope.get("is_error") is False, "Claude Code が失敗しました")
             text = envelope["result"]
         else:
@@ -419,6 +504,43 @@ def automated(ctx):
     return True
 
 
+def guarded_answer(p, path, state, who, ctx, review=None):
+    if who != "claude":
+        return answer(who, ctx, review)
+    phase = "reply" if review is not None else "review"
+    waiting = state.get("auth_wait")
+    control()
+    with tempfile.TemporaryDirectory() as tmp:
+        expiry = check_login(tmp)
+    if waiting:
+        check(waiting["phase"] == phase, "認証待ちの処理が変わりました")
+        fresh(p, write=True)
+        control()
+        log(f"PR #{p['number']} {ctx['head'][:10]} Claude Max 認証確認。{phase} を再開")
+    # The Windows lock serializes workers. Persist the claim before calling the model.
+    # A crash with unknown outcome must never cause an automatic duplicate.
+    state["claude_inflight"] = phase
+    save(path, state)
+    try:
+        result = answer(who, ctx, review)
+    except Paused:
+        # answer() checks control before invoking the CLI.
+        state.pop("claude_inflight")
+        save(path, state)
+        raise
+    except LoginRequired:
+        state.pop("claude_inflight")
+        if waiting:
+            raise Stop("Claude Code 再認証後も認証失敗。再送を停止") from None
+        if expiry is not None:
+            state["rejected_expiry"] = expiry
+        raise
+    state.pop("claude_inflight")
+    state.pop("auth_wait", None)
+    state.pop("rejected_expiry", None)
+    return result
+
+
 def process(p):
     n = p["number"]
     base, head = p["base"]["sha"], p["head"]["sha"]
@@ -433,6 +555,20 @@ def process(p):
     countfile = ROOT / f"rounds-{n}.json"
     rounds = json.loads(countfile.read_text()) if countfile.exists() else 0
     try:
+        check(not state.get("claude_inflight") and not state.get("posting"),
+              "前回の処理結果を確認できません。重複防止のため再送なし")
+        if state.get("auth_wait"):
+            if held(p) or p.get("auto_merge"):
+                return
+            control()
+            check(state["auth_wait"]["phase"] == ("reply" if "review" in state else "review")
+                  and "pending_reply" not in state, "認証待ちの記録が不正です")
+            # While logged out skip fetch/update entirely. Verify again at actual dispatch.
+            with tempfile.TemporaryDirectory() as tmp:
+                expiry = check_login(tmp)
+            if state.get("rejected_expiry") is not None and state["rejected_expiry"] == expiry:
+                return
+            fresh(p, write=True)
         fetch(n, base, head)
         ctx = context(p)
         writable = not held(p) and automated(ctx)
@@ -450,15 +586,25 @@ def process(p):
             return
         while True:
             if "review" not in state:
-                log(prefix+" "+AGENTS[reviewer]+" レビュー開始")
+                if not state.get("auth_wait"):
+                    log(prefix+" "+AGENTS[reviewer]+" レビュー開始")
                 if state.get("exchange"):
                     ctx["exchange"] = state["exchange"]
-                state["review"] = answer(reviewer, ctx)
+                state["review"] = guarded_answer(p, path, state, reviewer, ctx)
                 save(path, state)
             review = state["review"]
             verdict = review["verdict"]
             if not state.get("posted"):
-                notify(p, reviewer, verdict)
+                state["posting"] = True
+                save(path, state)
+                try:
+                    notify(p, reviewer, verdict)
+                except Paused:
+                    # control() only raises before the POST.
+                    state.pop("posting")
+                    save(path, state)
+                    raise
+                state.pop("posting")
                 state["posted"] = True
                 save(path, state)
             if not writable:
@@ -483,7 +629,7 @@ def process(p):
             fresh(p, write=True)
             if "pending_reply" not in state:
                 check(rounds < 2, "2往復が完了。Yoshi の判断待ち")
-                reply = answer(implementer, ctx, review)
+                reply = guarded_answer(p, path, state, implementer, ctx, review)
                 rounds += 1
                 save(countfile, rounds)
                 state.setdefault("exchange", []).append({"review":review, "reply":reply})
@@ -506,9 +652,15 @@ def process(p):
             save(path, state)
     except Paused:
         raise
+    except LoginRequired as exc:
+        if not state.get("auth_wait"):
+            phase = "reply" if "review" in state else "review"
+            state["auth_wait"] = {"phase": phase, "reason": str(exc)}
+            save(path, state)
+            log(prefix + " " + str(exc) + "。claude auth login 待ち")
     except Exception as exc:
         state["done"] = "stopped"
-        state["error"] = str(exc)[:1200]
+        state["error"] = (str(exc) if isinstance(exc, Stop) else type(exc).__name__)[:1200]
         save(path, state)
         log(prefix+" 停止 "+state["error"])
 
@@ -561,11 +713,15 @@ def setup_stage(code):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--status", action="store_true")
+    parser.add_argument("--check-login", action="store_true")
     parser.add_argument("--watch", action="store_true")
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args()
+    if args.check_login:
+        raise SystemExit(0 if login_diagnostic() else 1)
     if args.status:
         # Read only. The real listener alone may acknowledge a request.
+        login_diagnostic()
         if not ROOT.exists():
             print("Not installed")
             return
@@ -595,7 +751,8 @@ def main():
             setup_stage("P08")
             run("codex","login","status")
             setup_stage("P09")
-            run("claude","auth","status")
+            with tempfile.TemporaryDirectory() as tmp:
+                check_login(tmp)
             setup_stage("P10")
         _, command = read_control()
         log("GitHub の指示 " + command["mode"])

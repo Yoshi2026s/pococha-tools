@@ -33,7 +33,7 @@ class Flow(unittest.TestCase):
         self.ctx = dict(head="a"*40, base="b"*40, paths=["README.md"], files={"README.md":"a"})
         methods = patch.multiple(b, ROOT=Path(self.temp.name), fetch=lambda *_: None,
                                  github=self.github, context=lambda p:copy.deepcopy(self.ctx),
-                                 git=lambda *args:b"b"*40, ask=self.ai,
+                                 git=lambda *args:b"b"*40, ask=self.ai, check_login=lambda cwd:None,
                                  smoke=lambda *args:self.tests.append(args))
         methods.start()
         self.addCleanup(methods.stop)
@@ -293,6 +293,197 @@ class Flow(unittest.TestCase):
         self.go()
         self.assertEqual(self.people, ["claude","codex"])
         self.assertEqual(self.writes[-1][0],"git/refs/heads/codex/site")
+
+
+    def record(self):
+        return json.loads(next(b.ROOT.glob("pr-8-*.json")).read_text(encoding="utf-8"))
+
+    def test_auth_wait_restart_then_single_review_and_post(self):
+        self.votes = ["approve"]
+        with patch.object(b, "check_login", side_effect=b.LoginRequired("expired")):
+            self.go()
+            old = self.record()
+            self.go()
+            self.assertEqual(self.record(), old)
+            self.assertEqual(old["auth_wait"]["phase"], "review")
+            self.assertNotIn("done", old)
+            self.assertFalse(self.people or self.writes)
+        self.go()
+        self.go()
+        self.assertEqual(self.people, ["claude"])
+        self.assertEqual([p for p,_ in self.writes], ["issues/8/comments", "graphql"])
+        self.assertNotIn("auth_wait", self.record())
+        self.assertEqual(self.record()["done"], "merged")
+
+    def test_auth_wait_does_not_repeat_previous_review_or_charge_round(self):
+        self.p["head"]["ref"] = "claude/ui"
+        self.votes = ["fix","edit"]
+        with patch.object(b, "check_login", side_effect=b.LoginRequired("expired")):
+            self.go()
+            self.go()
+            self.assertEqual(self.record()["auth_wait"]["phase"], "reply")
+            self.assertTrue(self.record()["posted"])
+            self.assertFalse((b.ROOT/"rounds-8.json").exists())
+        self.go()
+        self.go()
+        self.assertEqual(self.people, ["codex","claude"])
+        self.assertEqual(sum(p.endswith("/comments") for p,_ in self.writes), 1)
+        self.assertEqual((b.ROOT/"rounds-8.json").read_text(), "1")
+        self.assertEqual(self.record()["exchange"][0]["review"]["verdict"], "fix")
+
+    def test_401_after_preflight_has_only_one_retry(self):
+        with patch.object(b, "ask", side_effect=b.LoginRequired("HTTP 401")) as call:
+            self.go()
+            self.go()
+            self.go()
+            self.assertEqual(call.call_count, 2)
+        self.assertFalse(self.writes)
+        self.assertEqual(self.record()["done"], "stopped")
+
+    def test_401_with_same_known_expiry_waits_for_renewal(self):
+        self.votes = ["approve"]
+        with patch.object(b, "check_login",return_value=1234):
+            with patch.object(b, "ask",side_effect=b.LoginRequired("HTTP 401")):
+                self.go()
+            self.go()
+            self.assertFalse(self.people or self.writes)
+        with patch.object(b, "check_login",return_value=1235):
+            self.go()
+            self.go()
+        self.assertEqual(self.people,["claude"])
+        self.assertNotIn("rejected_expiry",self.record())
+
+    def test_auth_wait_respects_hold_stop_and_changed_revision(self):
+        with patch.object(b, "check_login", side_effect=b.LoginRequired("expired")):
+            self.go()
+        self.p["labels"] = [{"name":"hold"}]
+        self.go()
+        self.p["labels"] = []
+        self.command["mode"] = "stop"
+        with self.assertRaises(b.Paused):
+            self.go()
+        self.command["mode"] = "start"
+        old = copy.deepcopy(self.p)
+        self.p["head"]["sha"] = "c"*40
+        b.process(old)
+        self.assertEqual(self.record()["done"], "stopped")
+        self.assertFalse(self.people or self.writes)
+
+    def test_do_not_resume_legacy_stop_or_ambiguous_work(self):
+        path = b.ROOT / ("pr-8-"+"b"*40+"-"+"a"*40+".json")
+        for item in ({"done":"stopped","error":"claude 終了コード 1 "},
+                     {"claude_inflight":"review"}, {"posting":True}):
+            b.save(path,item)
+            self.go()
+            self.assertEqual(self.record()["done"], "stopped")
+            if item.get("done"):
+                self.assertEqual(self.record(), item)
+        self.assertFalse(self.people or self.writes)
+
+    def test_crash_during_recovered_review_is_not_replayed(self):
+        with patch.object(b, "check_login", side_effect=b.LoginRequired("expired")):
+            self.go()
+        with patch.object(b, "ask", side_effect=SystemExit), self.assertRaises(SystemExit):
+            self.go()
+        self.assertEqual(self.record()["claude_inflight"], "review")
+        self.go()
+        self.assertFalse(self.people or self.writes)
+
+    def test_crash_after_comment_does_not_post_twice(self):
+        self.votes=["approve"]
+        def crash(*args):
+            self.writes.append(args)
+            raise SystemExit
+        with patch.object(b, "notify", side_effect=crash), self.assertRaises(SystemExit):
+            self.go()
+        self.go()
+        self.assertEqual(len(self.writes),1)
+        self.assertEqual(self.people,["claude"])
+        self.assertEqual(self.record()["done"],"stopped")
+
+    def test_quota_is_terminal(self):
+        with patch.object(b, "ask", side_effect=b.Stop("HTTP 429")) as call:
+            self.go()
+            self.go()
+            self.assertEqual(call.call_count,1)
+        self.assertNotIn("auth_wait",self.record())
+        self.assertFalse(self.writes)
+
+
+class Authentication(unittest.TestCase):
+    def setUp(self):
+        self.logged = dict(loggedIn=True, authMethod="claude.ai", subscriptionType="max")
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        commands = patch.object(b.shutil,"which",return_value="mock-claude")
+        commands.start()
+        self.addCleanup(commands.stop)
+        runner = patch.object(b.subprocess,"run")
+        self.run = runner.start()
+        self.addCleanup(runner.stop)
+
+    def output(self, data, code=0, stderr=b""):
+        raw = data if isinstance(data,bytes) else json.dumps(data).encode()
+        self.run.return_value = b.subprocess.CompletedProcess([],code,raw,stderr)
+
+    def test_auth_status_expiry_and_invalid_json(self):
+        for expiry in (0.5, 1000000000001, "2000-01-01T00:00:00Z"):
+            self.output(dict(self.logged,loginExpiresAt=expiry))
+            with self.assertRaises(b.LoginRequired):
+                b.check_login(self.temp.name)
+        self.output({"loggedIn":False},1)
+        with self.assertRaises(b.LoginRequired):
+            b.check_login(self.temp.name)
+        for data in (b"not json",{},[],dict(self.logged,loginExpiresAt="invalid"),
+                     dict(self.logged,authMethod="api_key"),dict(self.logged,subscriptionType="unknown")):
+            self.output(data)
+            with self.assertRaises(b.Stop):
+                b.check_login(self.temp.name)
+
+    def test_max_only_and_no_key_forwarding(self):
+        self.output(dict(self.logged,loginExpiresAt=None))
+        with patch.dict(b.os.environ, {"ANTHROPIC_API_KEY":"private","ANTHROPIC_AUTH_TOKEN":"private",
+                                      "CLAUDE_CODE_USE_VERTEX":"1","CLAUDE_CODE_OAUTH_TOKEN":"private"}):
+            b.check_login(self.temp.name)
+        env=self.run.call_args.kwargs["env"]
+        self.assertEqual(env["CLAUDE_CODE_DISABLE_FAST_MODE"],"1")
+        self.assertNotIn("ANTHROPIC_API_KEY",env)
+        self.assertNotIn("ANTHROPIC_AUTH_TOKEN",env)
+        self.assertNotIn("CLAUDE_CODE_USE_VERTEX",env)
+        self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN",env)
+        self.assertEqual(self.run.call_args.args[0][1:],["auth","status"])
+
+    def test_readonly_diagnostic_never_prints_payload_or_runs_review(self):
+        self.output(dict(self.logged,email="private",loginExpiresAt="2099-12-01T00:00:00Z"))
+        with patch("builtins.print") as echo:
+            self.assertTrue(b.login_diagnostic())
+            self.output(dict(loggedIn=False,email="private"),1)
+            self.assertFalse(b.login_diagnostic())
+            self.output(b"private",1,b"private")
+            self.assertFalse(b.login_diagnostic())
+        self.assertNotIn("private",str(echo.call_args_list))
+        for call in self.run.call_args_list:
+            self.assertEqual(call.args[0][1:],["auth","status"])
+
+    def test_classify_stdout_and_stderr_without_secret(self):
+        for status,code,expected in [(401,1,b.LoginRequired),(401,0,b.LoginRequired),
+                                     (403,1,b.Stop),(429,1,b.Stop),(500,1,b.Stop)]:
+            self.output(dict(is_error=True,api_error_status=status,result="private"),code,b"hidden")
+            with self.assertRaises(b.Stop) as caught:
+                b.run("claude","-p",agent=True)
+            self.assertIs(type(caught.exception),expected)
+            self.assertIn(str(status), str(caught.exception))
+            self.assertNotIn("private",str(caught.exception))
+            self.assertNotIn("hidden",str(caught.exception))
+        for text in ("Login expired","Not logged in","Please run /login"):
+            self.output(dict(result=text),1)
+            with self.assertRaises(b.LoginRequired):
+                b.run("claude","-p",agent=True)
+        self.output(b"",1,b"private")
+        with self.assertRaises(b.Stop) as error:
+            b.run("claude","-p",agent=True)
+        self.assertIs(type(error.exception),b.Stop)
+        self.assertNotIn("private",str(error.exception))
 
 
 class CurrentCatalog(unittest.TestCase):
