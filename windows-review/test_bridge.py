@@ -224,7 +224,7 @@ class Flow(unittest.TestCase):
 
 class CurrentCatalog(unittest.TestCase):
     def setUp(self):
-        self.tools = [{"id": name, "url": b.SITE + "run/" + name + "/"}
+        self.tools = [{"id": name, "public": name in b.GAMES, "url": b.SITE + "run/" + name + "/"}
                       for name in ("wars", "quest", "railway", "town")]
 
     def test_current_game_routes(self):
@@ -238,6 +238,24 @@ class CurrentCatalog(unittest.TestCase):
         for items in (self.tools[:-1], self.tools + self.tools[:1]):
             with self.assertRaises(b.Stop):
                 b.game_catalog(items)
+
+    def test_malformed_visibility(self):
+        self.tools[0]["public"] = "false"
+        with self.assertRaises(b.Stop):
+            b.game_catalog(self.tools)
+
+    def test_delayed_head(self):
+        with patch.object(b, "CACHE", Path.cwd()), patch.object(b.time, "sleep"), patch.object(
+                b, "git", side_effect=[None, None, b.Stop("not yet"), None, None, None]) as mock:
+            b.fetch(6, "b"*40, "a"*40)
+            self.assertEqual(mock.call_args.args[-1], "a"*40 + "^{commit}")
+            self.assertEqual(mock.call_count, 6)
+
+    def test_missing_head_pauses(self):
+        with patch.object(b, "CACHE", Path.cwd()), patch.object(b.time, "sleep"), patch.object(
+                b, "git", side_effect=[None, None, b.Stop("missing")]*3):
+            with self.assertRaises(b.Paused):
+                b.fetch(6, "b"*40, "a"*40)
 
     def test_wrong_launcher(self):
         self.tools[0]["url"] = b.SITE + "run/railway/"

@@ -128,11 +128,22 @@ def git(*args):
 def fetch(n, base, head):
     if not CACHE.exists():
         run("git", "init", "--bare", str(CACHE))
-    git("fetch", "--no-tags", "--quiet", f"https://github.com/{REPO}.git",
-        "refs/heads/main", f"refs/pull/{n}/head")
     for sha in (base, head):
         check(re.fullmatch("[0-9a-f]{40}", sha), "SHA が不正です")
-        git("cat-file", "-e", sha + "^{commit}")
+    # The PR API can be ahead of refs/pull immediately after a push.
+    # Wait for exactly the requested objects. Never substitute another revision.
+    for delay in (0, 3, 8):
+        if delay:
+            time.sleep(delay)
+        git("fetch", "--no-tags", "--quiet", f"https://github.com/{REPO}.git",
+            "refs/heads/main", f"refs/pull/{n}/head")
+        try:
+            for sha in (base, head):
+                git("cat-file", "-e", sha + "^{commit}")
+            return
+        except Stop:
+            if delay == 8:
+                raise Paused("対象コミットの反映待ち。次回に再確認します")
 
 
 def eligible(p):
@@ -256,6 +267,7 @@ def game_catalog(tools):
     ids = [t["id"] for t in tools]
     check(len(ids) == len(set(ids)) and set(ids) == {"quest", "town", *GAMES},
           "ゲーム登録の過不足または重複")
+    check(all(type(t.get("public")) is bool for t in tools), "公開状態の形式が不正です")
     for game in GAMES:
         tool = next(t for t in tools if t["id"] == game)
         check(tool["url"] == SITE + "run/" + game + "/", "ゲーム入口が一致しません")
