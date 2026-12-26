@@ -1,213 +1,58 @@
 {
   "tools": [
     {
-      "id": "meter",
-      "icon": "📊",
-      "name": "ポコメーター番長",
-      "description": "目標メーターと残りアイテムの目安を確認",
-      "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/poco-meter/",
-      "public": true,
-      "thumbnail": "assets/thumbnails/meter.webp",
-      "previews": [
-        {
-          "src": "assets/thumbnails/meter-01.webp",
-          "caption": "目標メーター"
-        },
-        {
-          "src": "assets/thumbnails/meter-02.webp",
-          "caption": "必要アイテムと予想"
-        },
-        {
-          "src": "assets/thumbnails/meter-03.webp",
-          "caption": "ボーダーカレンダー"
-        },
-        {
-          "src": "assets/thumbnails/meter-04.webp",
-          "caption": "ボーダーの一覧検索"
-        },
-        {
-          "src": "assets/thumbnails/meter-05.webp",
-          "caption": "的中率カレンダー"
-        },
-        {
-          "src": "assets/thumbnails/meter-06.webp",
-          "caption": "アイテムの換算条件"
-        },
-        {
-          "src": "assets/thumbnails/meter-07.webp",
-          "caption": "残り時間と必要ペース"
-        },
-        {
-          "src": "assets/thumbnails/meter-08.webp",
-          "caption": "目標の詳細設定"
-        },
-        {
-          "src": "assets/thumbnails/meter-09.webp",
-          "caption": "5つの算出方法を比較"
-        },
-        {
-          "src": "assets/thumbnails/meter-10.webp",
-          "caption": "統計とボーダー推移"
-        }
-      ]
-    },
-    {
-      "id": "challenge",
-      "icon": "📝",
-      "name": "ぽこチャレ先生",
-      "description": "月別のオープン・ファミリー解答をチェック",
-      "category": "調べる",
-      "url": "https://pococha-challenge.freefreelife2000.chatgpt.site/",
-      "public": true,
-      "thumbnail": "assets/thumbnails/challenge.webp",
-      "previews": [
-        {
-          "src": "assets/thumbnails/challenge-01.webp",
-          "caption": "月と開催種類を選ぶ"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-02.webp",
-          "caption": "オープン部門の解答"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-03.webp",
-          "caption": "ファミリー部門の解答"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-04.webp",
-          "caption": "解答をまとめてコピー"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-05.webp",
-          "caption": "端末用メモで編集（サンプル）"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-06.webp",
-          "caption": "メモの書き出し・読み込み"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-07.webp",
-          "caption": "文字・配色の設定"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-08.webp",
-          "caption": "URL共有・ブラウザーで開く"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-09.webp",
-          "caption": "過去の月の解答"
-        },
-        {
-          "src": "assets/thumbnails/challenge-feature-10.webp",
-          "caption": "ホーム画面に追加"
-        }
-      ]
-    },
-    {
-      "id": "library",
-      "icon": "💬",
-      "name": "ポコ図鑑",
-      "description": "キラコメ・定期コメント・タグを探せる",
-      "category": "調べる",
-      "url": "https://pococha-comment-library.freefreelife2000.chatgpt.site/",
-      "public": true,
-      "thumbnail": "assets/thumbnails/library.webp",
-      "previews": [
-        {
-          "src": "assets/thumbnails/library-01.webp",
-          "caption": "コメント・タグを探す"
-        },
-        {
-          "src": "assets/thumbnails/library-02.webp",
-          "caption": "金タグの一覧"
-        },
-        {
-          "src": "assets/thumbnails/library-03.webp",
-          "caption": "イベント用タグ"
-        },
-        {
-          "src": "assets/thumbnails/library-04.webp",
-          "caption": "キーワード検索"
-        },
-        {
-          "src": "assets/thumbnails/library-feature-05.webp",
-          "caption": "文章を編集してコピー"
-        },
-        {
-          "src": "assets/thumbnails/library-feature-06.webp",
-          "caption": "Simejiへの登録案内"
-        },
-        {
-          "src": "assets/thumbnails/library-feature-07.webp",
-          "caption": "コメント用メモ（サンプル）"
-        },
-        {
-          "src": "assets/thumbnails/library-feature-08.webp",
-          "caption": "お気に入りの整理"
-        },
-        {
-          "src": "assets/thumbnails/library-feature-09.webp",
-          "caption": "文字・配色の設定"
-        },
-        {
-          "src": "assets/thumbnails/library-feature-10.webp",
-          "caption": "推し設定と文章への反映"
-        }
-      ]
-    },
-    {
       "id": "quest",
       "icon": "🎮",
-      "name": "ポコチャクエスト",
-      "description": "Pocochaを題材にしたRPGで遊べる",
+      "name": "スマホクエスト ～最後の太陽炉～",
+      "description": "凍った村から空の都へ。妹と二人、熱と光で未来を選ぶ冒険RPG",
       "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/toplivermichi-kyushu/",
-      "public": true,
-      "thumbnail": "assets/thumbnails/quest-demo.webp",
+      "url": "https://yoshi1012-quest.freefreelife2000.chatgpt.site/",
+      "public": false,
+      "thumbnail": "assets/thumbnails/quest-sun-title.webp",
       "thumbnailDemo": true,
       "previews": [
         {
-          "src": "assets/thumbnails/quest-01.webp",
-          "caption": "街での探索"
+          "src": "assets/thumbnails/quest-sun-01.webp",
+          "caption": "焚き火を守る"
         },
         {
-          "src": "assets/thumbnails/quest-battle-monsters.webp",
-          "caption": "モンスター2体との戦闘"
+          "src": "assets/thumbnails/quest-sun-02.webp",
+          "caption": "凍った村で手がかり探し"
         },
         {
-          "src": "assets/thumbnails/quest-battle-training.webp",
-          "caption": "実技チャレンジの戦闘"
+          "src": "assets/thumbnails/quest-sun-03.webp",
+          "caption": "雪道の霜狼と戦う"
         },
         {
-          "src": "assets/thumbnails/quest-04.webp",
-          "caption": "街外の冒険"
+          "src": "assets/thumbnails/quest-sun-04.webp",
+          "caption": "貨物気球の空中戦"
         },
         {
-          "src": "assets/thumbnails/quest-05.webp",
-          "caption": "全国の旅の地図"
+          "src": "assets/thumbnails/quest-sun-05.webp",
+          "caption": "整備口の合言葉"
         },
         {
-          "src": "assets/thumbnails/quest-06.webp",
-          "caption": "持ち物と回復アイテム"
+          "src": "assets/thumbnails/quest-sun-06.webp",
+          "caption": "蒸気炉の番竜と戦う"
         },
         {
-          "src": "assets/thumbnails/quest-07.webp",
-          "caption": "装備の提案と比較"
+          "src": "assets/thumbnails/quest-sun-07.webp",
+          "caption": "空と地上に熱を届ける"
         },
         {
-          "src": "assets/thumbnails/quest-08.webp",
-          "caption": "戦闘メンバーの編成"
+          "src": "assets/thumbnails/quest-sun-08.webp",
+          "caption": "氷の時計塔に挑む"
         },
         {
-          "src": "assets/thumbnails/quest-09.webp",
-          "caption": "ペットの同行・状態"
+          "src": "assets/thumbnails/quest-sun-09.webp",
+          "caption": "ミナと波紋の合図"
         },
         {
-          "src": "assets/thumbnails/quest-10.webp",
-          "caption": "冒険の目標と依頼"
+          "src": "assets/thumbnails/quest-sun-10.webp",
+          "caption": "仲間の編成と炉心部品"
         }
-      ]
+      ],
+      "ownerOnly": true
     },
     {
       "id": "railway",
@@ -215,7 +60,7 @@
       "name": "ポコチャ電鉄",
       "description": "Pocochaを題材にした電鉄ゲームで遊べる",
       "category": "遊ぶ",
-      "url": "https://yoshi2026s.github.io/pococha-dentetsu/",
+      "url": "https://yoshi2026s.github.io/pococha-tools/run/railway/",
       "public": true,
       "thumbnail": "assets/thumbnails/railway-demo.webp",
       "thumbnailDemo": true,
@@ -263,75 +108,107 @@
       ]
     },
     {
-      "id": "log",
-      "icon": "📒",
-      "name": "ポコログ",
-      "description": "視聴時間と応援の記録をまとめられる",
-      "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/pocolog/",
-      "public": true,
-      "thumbnail": "assets/thumbnails/pocolog-demo.webp",
-      "thumbnailDemo": true,
+      "id": "town",
+      "icon": "🏘️",
+      "name": "ポコタウン物語",
+      "description": "仲間と町を育てて初めての冬を越す",
+      "category": "遊ぶ",
+      "url": "https://yoshi1012-town.freefreelife2000.chatgpt.site/",
+      "public": false,
+      "thumbnail": "assets/thumbnails/town.webp",
       "previews": [
         {
-          "src": "assets/thumbnails/log-01.webp",
-          "caption": "月目標の一覧"
+          "src": "assets/thumbnails/town-01.webp",
+          "caption": "町の一日と最初の目標"
         },
         {
-          "src": "assets/thumbnails/log-02.webp",
-          "caption": "ライバー・アカウント集計"
+          "src": "assets/thumbnails/town-10.webp",
+          "caption": "昼の仕事選び"
         },
         {
-          "src": "assets/thumbnails/log-03.webp",
-          "caption": "月実績の一覧"
+          "src": "assets/thumbnails/town-05.webp",
+          "caption": "昼の仕事の結果"
         },
         {
-          "src": "assets/thumbnails/log-04.webp",
-          "caption": "視聴日数・時間の一覧"
+          "src": "assets/thumbnails/town-04.webp",
+          "caption": "住人の一覧"
         },
         {
-          "src": "assets/thumbnails/log-05.webp",
-          "caption": "配信者名の検索"
+          "src": "assets/thumbnails/town-02.webp",
+          "caption": "町づくり"
         },
         {
-          "src": "assets/thumbnails/log-06.webp",
-          "caption": "応援者名の検索"
+          "src": "assets/thumbnails/town-03.webp",
+          "caption": "今日の出来事を日誌で確認"
         },
         {
-          "src": "assets/thumbnails/log-07.webp",
-          "caption": "アカウント別の日数・時間"
+          "src": "assets/thumbnails/town-06.webp",
+          "caption": "広域地図"
         },
         {
-          "src": "assets/thumbnails/log-08.webp",
-          "caption": "目標と実績の個別管理"
+          "src": "assets/thumbnails/town-08.webp",
+          "caption": "白樺の森を選択"
         },
         {
-          "src": "assets/thumbnails/log-09.webp",
-          "caption": "視聴時刻から記録"
+          "src": "assets/thumbnails/town-09.webp",
+          "caption": "地区の様子"
         },
         {
-          "src": "assets/thumbnails/log-10.webp",
-          "caption": "必要コインの集計"
+          "src": "assets/thumbnails/town-07.webp",
+          "caption": "定期便と注文"
         }
-      ]
+      ],
+      "ownerOnly": true
     },
     {
-      "id": "tagmaker",
-      "icon": "🏷️",
-      "name": "ポコタグメーカー",
-      "description": "キーワードから配信タグ・連発コメの候補を絵文字つきで自動生成",
-      "category": "配信・応援",
-      "url": "https://yoshi2026s.github.io/pococha-tools/tag-maker/",
+      "id": "wars",
+      "icon": "🗺️",
+      "name": "スマホウォーズ",
+      "description": "陸・海・空の部隊を指揮するターン制ゲーム",
+      "category": "遊ぶ",
+      "url": "https://yoshi2026s.github.io/pococha-tools/run/wars/",
       "public": true,
-      "thumbnail": "assets/thumbnails/tagmaker.webp",
+      "thumbnail": "assets/thumbnails/wars.webp",
       "previews": [
         {
-          "src": "assets/thumbnails/tagmaker-01.webp",
-          "caption": "キーワード入力"
+          "src": "assets/thumbnails/wars-01.webp",
+          "caption": "タイトル画面"
         },
         {
-          "src": "assets/thumbnails/tagmaker-02.webp",
-          "caption": "候補を1件ずつコピー"
+          "src": "assets/thumbnails/wars-03.webp",
+          "caption": "新しい対戦と難易度の選択"
+        },
+        {
+          "src": "assets/thumbnails/wars-04.webp",
+          "caption": "作戦マップ"
+        },
+        {
+          "src": "assets/thumbnails/wars-land-impact.webp",
+          "caption": "地上戦で戦車の攻撃が命中"
+        },
+        {
+          "src": "assets/thumbnails/wars-sea-aim.webp",
+          "caption": "海上戦で向かい合う巡洋艦と駆逐艦"
+        },
+        {
+          "src": "assets/thumbnails/wars-air-attack.webp",
+          "caption": "夕空で繰り広げる戦闘機同士の空中戦"
+        },
+        {
+          "src": "assets/thumbnails/wars-05.webp",
+          "caption": "マップの全体図"
+        },
+        {
+          "src": "assets/thumbnails/wars-08.webp",
+          "caption": "ターン終了と行動の選択"
+        },
+        {
+          "src": "assets/thumbnails/wars-02.webp",
+          "caption": "基本の遊び方"
+        },
+        {
+          "src": "assets/thumbnails/wars-10.webp",
+          "caption": "中断したゲームの再開"
         }
       ]
     }
