@@ -56,6 +56,14 @@ Codex では `../pococha-catalog` を開き、Claude Code は `../pococha-tag-fo
 
 ## PR のレビュー
 
+[Windows の自動レビュー](../windows-review/README.md)の対象は、`Yoshi2026s` がこのリポジトリの `codex/` または `claude/` で始まるブランチから `main` に出した、下書きではないオープンな PR です。別のアカウントで作成した PR は、次の手順で相手にレビューを依頼してください。
+
+対象の PR に判定が付かないときは、Windows 側の `activity.log` で PR 番号とコミットを確認してください。旧版などでレビューの異常終了を示す `done=stopped` の記録が残っている間、同じ PR の同じ base SHA と head SHA の組み合わせは再試行されません。
+
+Claude Code の認証を確認するには、監視と同じ Windows ユーザーで `claude auth status --text` を実行します。期限切れの場合は `claude auth login` で契約中の Claude アカウントに入り、状態を再確認してください。API 課金には切り替えません。ログインの成功とレビューの完了は別です。認証情報やコマンドの出力を PR に貼らないでください。
+
+既存の記録は削除せず、判定コメントの担当と対象 SHA を確認してください。`codex/` の PR は Claude Code、`claude/` の PR は Codex が担当します。対象 SHA が PR の最新の head SHA（40桁）と一致し、同じ判定が二重に投稿されていないことを確認してください。
+
 文書だけの PR も原則として実装していない側がレビューします。次の文の〈PR URL〉を置き換え、相手に渡します。
 
 ```text
