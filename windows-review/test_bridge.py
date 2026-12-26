@@ -11,7 +11,7 @@ import bridge as b
 
 def sample():
     repo = {"full_name": b.REPO}
-    return dict(number=8, state="open", draft=False, title="Update", body="", labels=[],
+    return dict(number=8, node_id="PR_test", state="open", draft=False, title="Update", body="", labels=[],
                 user={"login":b.OWNER}, mergeable=True, mergeable_state="clean",
                 head=dict(ref="codex/site", repo=repo, sha="a"*40),
                 base=dict(ref="main", repo=repo, sha="b"*40))
@@ -45,12 +45,16 @@ class Flow(unittest.TestCase):
         if path == b.CONTROL_PATH and method == "PUT":
             self.assertEqual(body["branch"], "review-control")
             self.assertEqual(body["sha"], "d"*40)
+            self.assertEqual(body["author"], b.IDENTITY)
+            self.assertEqual(body["committer"], b.IDENTITY)
             self.command = json.loads(base64.b64decode(body["content"]))
             self.receipts.append(self.command.copy())
             return {}
         if method != "GET":
             self.writes.append((path, body))
-            return {"merged":True,"sha":"c"*40}
+            if path == "graphql":
+                return {"data":{"mergePullRequest":{"pullRequest":{"merged":True,"mergeCommit":{"oid":"c"*40}}}}}
+            return {"sha":"c"*40}
         if path.endswith("/status"):
             return {"total_count":1, "state":self.status}
         if "check-runs" in path:
@@ -76,7 +80,13 @@ class Flow(unittest.TestCase):
         self.go()
         self.assertEqual(self.people,["codex"])
         self.assertNotIn("private",str(self.writes))
-        self.assertEqual(self.writes[-1], ("pulls/8/merge",dict(merge_method="squash",sha="a"*40)))
+        self.assertEqual(self.writes[-1][0],"graphql")
+        args = self.writes[-1][1]["variables"]["input"]
+        self.assertEqual(args["expectedHeadOid"], "a"*40)
+        self.assertEqual(args["pullRequestId"],"PR_test")
+        self.assertEqual(args["mergeMethod"],"SQUASH")
+        self.assertEqual(args["authorEmail"],"332906570+Yoshi2026s@users.noreply.github.com")
+        self.assertEqual(args["commitBody"],"")
 
     def test_fix_then_second_review(self):
         self.votes = ["fix","edit","approve"]
@@ -85,8 +95,8 @@ class Flow(unittest.TestCase):
         self.p["head"]["sha"] = self.ctx["head"] = "c"*40
         self.go()
         self.assertEqual(self.people,["claude","codex","claude"])
-        self.assertEqual(self.writes[-1][1]["sha"],"c"*40)
-        self.assertEqual(self.writes[-1][0],"pulls/8/merge")
+        self.assertEqual(self.writes[-1][1]["variables"]["input"]["expectedHeadOid"],"c"*40)
+        self.assertEqual(self.writes[-1][0],"graphql")
 
     def test_four_permanent_hold(self):
         self.p["number"] = 4
@@ -115,7 +125,7 @@ class Flow(unittest.TestCase):
         self.assertEqual(len(self.writes),1)
         self.status = "success"
         self.go()
-        self.assertEqual(self.writes[-1][0],"pulls/8/merge")
+        self.assertEqual(self.writes[-1][0],"graphql")
 
     def test_two_rounds(self):
         self.votes = ["fix","edit","fix","edit","fix"]
@@ -140,6 +150,44 @@ class Flow(unittest.TestCase):
         self.assertEqual(len(self.writes),1)
 
 
+    def test_commit_identity(self):
+        b.commit(self.p, {"README.md":"test"})
+        path, body = self.writes[-2]
+        self.assertEqual(path,"git/commits")
+        self.assertEqual(body["author"],b.IDENTITY)
+        self.assertEqual(body["committer"],b.IDENTITY)
+        self.assertEqual(body["parents"],["a"*40])
+
+    def test_update_branch_requires_current_preview(self):
+        self.p["merge_commit_sha"]="f"*40
+        test=dict(sha="f"*40,tree={"sha":"e"*40},parents=[{"sha":"b"*40},{"sha":"a"*40}])
+        def preview(path,*args):
+            if path=="git/commits/"+"f"*40:
+                return test
+            return self.github(path,*args)
+        with patch.object(b,"github",side_effect=preview):
+            for pos in [0,1]:
+                with patch.dict(test["parents"][pos],sha="0"*40),self.assertRaises(b.Paused):
+                    b.update_branch(self.p)
+            self.assertFalse(self.writes)
+            b.update_branch(self.p)
+        path, body = self.writes[0]
+        self.assertEqual(path,"git/commits")
+        self.assertEqual(body["tree"],"e"*40)
+        self.assertEqual(body["parents"],["a"*40,"b"*40])
+        self.assertEqual(body["author"],b.IDENTITY)
+        self.assertEqual(body["committer"],b.IDENTITY)
+        self.assertEqual(self.writes[1],("git/refs/heads/codex/site",{"sha":"c"*40,"force":False}))
+
+    def test_no_fallback_on_graphql_error(self):
+        def reject(path,*args):
+            if path=="graphql":
+                return {"errors":[{"message":"rejected"}]}
+            return self.github(path,*args)
+        with patch.object(b,"github",side_effect=reject), self.assertRaises(b.Stop):
+            b.squash(self.p)
+        self.assertFalse(self.writes)
+
     def test_ack_once_and_restart(self):
         self.command.update(mode="stop",received=False)
         for _ in range(2):
@@ -159,7 +207,7 @@ class Flow(unittest.TestCase):
     def test_fail_closed(self):
         for key, invalid in (("mode","anything"),("received",1),("id","bad"),("extra","field")):
             with patch.dict(self.command, {key:invalid}), self.assertRaises(b.Paused):
-                b.api("pulls/8/merge", "PUT", {})
+                b.squash(self.p)
         with patch.object(b,"github",side_effect=ConnectionError), self.assertRaises(b.Paused):
             b.scan()
         self.assertFalse(self.people or self.writes)
@@ -194,7 +242,7 @@ class Flow(unittest.TestCase):
         self.command["mode"] = "start"
         self.go()
         self.assertEqual(self.people, ["claude"])
-        self.assertEqual(self.writes[-1][0],"pulls/8/merge")
+        self.assertEqual(self.writes[-1][0],"graphql")
 
     def test_pause_before_merge(self):
         self.votes = ["approve"]
@@ -205,7 +253,7 @@ class Flow(unittest.TestCase):
         self.assertEqual([w[0] for w in self.writes],["issues/8/comments"])
         self.command["mode"] = "start"
         self.go()
-        self.assertEqual([w[0] for w in self.writes],["issues/8/comments","pulls/8/merge"])
+        self.assertEqual([w[0] for w in self.writes],["issues/8/comments","graphql"])
 
     def test_pause_during_fix_keeps_reply(self):
         self.votes = ["fix","edit"]

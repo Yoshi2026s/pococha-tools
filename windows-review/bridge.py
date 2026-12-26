@@ -16,6 +16,8 @@ from urllib.parse import quote
 
 REPO = "Yoshi2026s/pococha-tools"
 OWNER = REPO.split("/")[0]
+# This worker is scoped to the owner's repository and account.
+IDENTITY = {"name":OWNER, "email":"332906570+Yoshi2026s@users.noreply.github.com"}
 ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "PocochaReview"
 CACHE = ROOT / "cache.git"
 EDITABLE = {"tag-maker/index.html", "README.md"}
@@ -66,7 +68,8 @@ class Paused(Exception):
 
 
 def github(path, method="GET", body=None):
-    args = ["gh", "api", "--method", method, f"repos/{REPO}/{path}"]
+    endpoint = "graphql" if path == "graphql" else f"repos/{REPO}/{path}"
+    args = ["gh", "api", "--method", method, endpoint]
     if body is not None:
         args.extend(["--input", "-"])
     return json.loads(run(*args, data=json.dumps(body) if body is not None else None))
@@ -101,7 +104,7 @@ def control():
             value["received"] = True
             data = (json.dumps(value, separators=(",", ":")) + "\n").encode()
             github(CONTROL_PATH, "PUT", dict(branch=CONTROL_BRANCH, sha=sha,
-                   message="Acknowledge review worker request",
+                   message="Acknowledge review worker request", author=IDENTITY, committer=IDENTITY,
                    content=base64.b64encode(data).decode("ascii")))
             _, latest = read_control()
             if latest != value:
@@ -337,11 +340,45 @@ def commit(p, changes):
     entries = [dict(path=path, mode="100644", type="blob", content=value)
                for path, value in changes.items()]
     tree = api("git/trees", "POST", {"base_tree":tree, "tree":entries})
-    new = api("git/commits", "POST", {"message":"相互レビューの指摘に対応", "tree":tree["sha"], "parents":[head]})
+    return advance(p, tree["sha"], [head], "相互レビューの指摘に対応")
+
+
+def advance(p, tree, parents, message):
+    fresh(p, write=True)
+    new = api("git/commits", "POST", {"message":message, "tree":tree, "parents":parents,
+                                       "author":IDENTITY, "committer":IDENTITY})
     fresh(p, write=True)
     path = quote(p["head"]["ref"], safe="/")
     api("git/refs/heads/"+path, "PATCH", {"sha":new["sha"],"force":False})
     return new["sha"]
+
+
+def update_branch(p):
+    # Reuse only GitHub's clean test merge tree for this exact base and head.
+    head, base = p["head"]["sha"], p["base"]["sha"]
+    candidate = p.get("merge_commit_sha") or ""
+    if not re.fullmatch("[0-9a-f]{40}",candidate):
+        raise Paused("テストマージの反映待ち")
+    test = api("git/commits/"+candidate)
+    if test["sha"] != candidate or [parent["sha"] for parent in test["parents"]] != [base,head]:
+        raise Paused("テストマージの更新待ち")
+    return advance(p, test["tree"]["sha"], [head,base], "main の変更を取り込み")
+
+
+def squash(p):
+    # The REST merge endpoint cannot pin the author email. Never retry without it.
+    data = api("graphql", "POST", {
+        "query": """mutation($input: MergePullRequestInput!) {
+            mergePullRequest(input:$input) { pullRequest { merged mergeCommit { oid } } }
+        }""",
+        "variables":{"input":{"pullRequestId":p["node_id"],"mergeMethod":"SQUASH",
+                              "expectedHeadOid":p["head"]["sha"],"authorEmail":IDENTITY["email"],
+                              "commitHeadline":f"レビュー済みの変更を統合 (#{p['number']})",
+                              "commitBody":""}}})
+    check(not data.get("errors"), "マージできませんでした")
+    result = data["data"]["mergePullRequest"]["pullRequest"]
+    check(result["merged"] is True, "マージできませんでした")
+    return result["mergeCommit"]["oid"]
 
 
 def gates(p):
@@ -404,8 +441,8 @@ def process(p):
             if q["mergeable"] is None:
                 return
             check(q["mergeable"] is True, "main との競合")
-            api(f"pulls/{n}/update-branch", "PUT", {"expected_head_sha":head})
-            log(prefix+" main 取り込みを依頼。新しい SHA で再確認します")
+            update_branch(q)
+            log(prefix+" main を取り込み。新しい SHA で再確認します")
             state["done"] = "updated"
             save(path, state)
             return
@@ -434,13 +471,11 @@ def process(p):
                 if not gates(p):
                     log(prefix+" GitHub のチェック待ち")
                     return
-                merged = api(f"pulls/{n}/merge", "PUT", {"merge_method":"squash","sha":head})
-                check(merged["merged"], "マージできませんでした")
+                merged = squash(p)
                 state["done"] = "merged"
-                state["merge_sha"] = merged["sha"]
-                save(ROOT / f"pages-{n}.json", {"sha":merged["sha"]})
-                log(prefix+" squash マージ完了 "+merged["sha"])
-                save(path, state)
+                state["merge_sha"] = merged
+                save(ROOT / f"pages-{n}.json", {"sha":merged})
+                log(prefix+" squash マージ完了 "+merged)
                 return
             fresh(p, write=True)
             if "pending_reply" not in state:
