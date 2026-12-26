@@ -70,6 +70,10 @@ async function artLibrary(kind) {
   return [file, scriptURL(local)];
 }
 
+const line = document.querySelector('[role=status]');
+// Say that a slow answer is still being waited for. The limits above end the wait.
+const slow = setTimeout(() => { line.textContent = '通信に時間がかかっています。このままお待ちください…'; }, 8000);
+
 async function launch() {
   let html = await source('index.html');
   if (id === 'wars' || id === 'railway') {
@@ -93,6 +97,7 @@ async function launch() {
       .replace(/<link\b[^>]*\brel=["'](?:icon|apple-touch-icon|manifest)["'][^>]*>/gi, '')
       .replace(/<meta charset[^>]*>/i, meta => meta + links) + html.slice(end);
   }
+  clearTimeout(slow);
   document.open();
   document.write(html);
   document.close();
@@ -102,6 +107,10 @@ async function launch() {
 }
 
 launch().catch(error => {
-  document.querySelector('[role=status]').textContent = error === hidden ? hidden.message :
-    '配信状態を確認できません。時間をおいて再読み込みしてください。';
+  clearTimeout(slow);
+  line.textContent = error === hidden ? hidden.message :
+    '配信状態を確認できません。時間をおいて、もう一度開いてください。';
+  // Opened from the Home Screen there is no reload button, so offer one here.
+  const again = document.querySelector('button[hidden]');
+  if (again && error !== hidden) again.hidden = false;
 });
