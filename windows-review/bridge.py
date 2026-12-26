@@ -422,6 +422,10 @@ def game_catalog(tools):
     return GAMES
 
 
+class PageCrashed(Exception):
+    """An observed crash without a subsequent Playwright exception."""
+
+
 def smoke(head, changes=None, public=False):
     """Exercise the current game shims offline. Never request a real game or credential."""
     from playwright.sync_api import sync_playwright
@@ -438,10 +442,14 @@ def smoke(head, changes=None, public=False):
     paths = ["run/" + game for game in games] + list(MOVED)
     documents = {SITE + p + "/": read(p + "/index.html") for p in paths}
     launcher = read("launch.js")
+    stage = "driver"
+    crashed = []
     with sync_playwright() as pw:
+        stage = "launch"
         options = {"channel":"msedge", "chromium_sandbox":True} if os.name == "nt" else {"executable_path":shutil.which("chromium")}
         browser = pw.chromium.launch(**options)
         for width in (390, 1280):
+            stage = "context"
             session = browser.new_context(viewport={"width":width, "height":844}, service_workers="block")
             calls = []
             errors = []
@@ -457,12 +465,16 @@ def smoke(head, changes=None, public=False):
                 return route.abort()
             session.route("**/*", serve)
             session.route_web_socket("**/*", lambda ws: ws.close())
+            stage = "page"
             page = session.new_page()
+            page.on("crash", lambda *_: crashed.append(True))
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.set_default_timeout(12000)
             for path in paths:
                 calls.clear()
+                stage = "navigate"
                 page.goto(SITE + path + "/")
+                stage = "assert"
                 check(page.locator('a[href="' + HUB + '"]').count() == 1, "置き場リンク不一致")
                 if path in MOVED:
                     target = HUB + MOVED[path] + "/"
@@ -475,8 +487,90 @@ def smoke(head, changes=None, public=False):
                     check(calls == [GATEWAY + game + "/index.html"], "配信確認先が不正")
                 check(page.evaluate("document.documentElement.scrollWidth<=innerWidth"), "横幅超過")
                 check(not errors, "画面エラー")
+            stage = "context_close"
             session.close()
+        stage = "browser_close"
         browser.close()
+        if crashed:
+            raise PageCrashed
+
+
+_SMOKE_CODE = smoke.__code__
+
+
+def ui_error(exc):
+    """Only Playwright closure or a confirmed page crash. Never copy raw diagnostics."""
+    from playwright.sync_api import Error, TimeoutError as PlaywrightTimeout
+    from playwright._impl._errors import TargetClosedError  # pinned Playwright 1.62
+    tb = exc.__traceback__
+    fields = {}
+    while tb:
+        if tb.tb_frame.f_code is _SMOKE_CODE:
+            fields = tb.tb_frame.f_locals
+            break
+        tb = tb.tb_next
+    stage = fields.get("stage", "unknown")
+    width = fields.get("width", 0)
+    detail = f"{type(exc).__name__} stage={stage} width={width}"
+    crashed = bool(fields.get("crashed"))
+    if crashed:
+        detail += " page_crash"
+    retry = (isinstance(exc, (TargetClosedError, PageCrashed)) or
+             (crashed and isinstance(exc, Error) and not isinstance(exc, PlaywrightTimeout)))
+    return retry and not fields.get("errors") and not isinstance(exc.__context__, Stop), detail
+
+
+def verify_ui(path, state, *, p=None, changes=None):
+    """Bound only the UI step. A crash with unknown outcome is never replayed."""
+    public = p is None
+    head = state["sha"] if public else p["head"]["sha"]
+    kind = "pages" if public else ("fix" if changes else "approval")
+    label = ("Pages" if public else f"PR #{p['number']}") + " " + head[:10]
+    prev = state.get("ui")
+    count = 0
+    if prev is not None:
+        check(prev["kind"] == kind and prev["head"] == head, "画面検査の対象が不一致")
+        count = prev["attempts"]
+        if prev["status"] == "passed":
+            check(type(count) is int and 1 <= count <= 3, "画面検査の記録が不正です")
+            return
+        check(prev["status"] == "retry" and type(count) is int and 1 <= count < 3,
+              "画面検査の前回結果が不明または上限到達。自動再送なし")
+    while True:
+        if count:
+            time.sleep(2 * count)
+            control()
+            if public:
+                latest = api("pages/builds/latest")
+                check(latest["commit"] == head and latest["status"] == "built",
+                      "公開版が変わったため再検査を中止")
+            else:
+                fresh(p, write=True)
+        count += 1
+        entry = dict(kind=kind, head=head, attempts=count, status="running")
+        state["ui"] = entry
+        save(path, state)
+        try:
+            if public:
+                smoke(head, public=True)
+            elif changes:
+                smoke(head, changes)
+            else:
+                smoke(head)
+        except Exception as exc:
+            retry, detail = ui_error(exc)
+            entry["error"] = detail
+            entry["status"] = "retry" if retry and count < 3 else "failed"
+            save(path, state)
+            log(f"{label} UI {kind} {count}/3 {detail} {entry['status']}")
+            if entry["status"] == "retry":
+                continue
+            raise
+        entry["status"] = "passed"
+        save(path, state)
+        if count > 1:
+            log(f"{label} UI {kind} {count}/3 OK")
+        return
 
 
 def commit(p, changes):
@@ -614,8 +708,18 @@ def process(p):
     countfile = ROOT / f"rounds-{n}.json"
     rounds = json.loads(countfile.read_text()) if countfile.exists() else 0
     try:
-        check(not state.get("claude_inflight") and not state.get("posting"),
+        check(not state.get("claude_inflight") and not state.get("posting")
+              and not state.get("merging"),
               "前回の処理結果を確認できません。重複防止のため再送なし")
+        if "ui" in state:
+            ui = state["ui"]
+            check(state.get("posted") is True and state["review"]["sha"] == head
+                  and ui["head"] == head and ui["status"] in ("passed", "retry")
+                  and (not state.get("tested") or ui["status"] == "passed")
+                  and ((state["review"]["verdict"] == "approve" and ui["kind"] == "approval")
+                       or (state["review"]["verdict"] == "fix" and ui["kind"] == "fix"
+                           and "pending_reply" in state)),
+                  "画面検査前の判定または投稿を確認できません")
         if state.get("auth_wait"):
             if held(p) or p.get("auto_merge"):
                 return
@@ -671,13 +775,22 @@ def process(p):
                 raise Stop("レビュー担当の判断待ち")
             if verdict == "approve":
                 if not state.get("tested"):
-                    smoke(head)
+                    verify_ui(path, state, p=p)
                     state["tested"] = True
                     save(path, state)
                 if not gates(p):
                     log(prefix+" GitHub のチェック待ち")
                     return
-                merged = squash(p)
+                state["merging"] = True
+                save(path, state)
+                try:
+                    merged = squash(p)
+                except Paused:
+                    # api() checks control before sending the mutation.
+                    state.pop("merging")
+                    save(path, state)
+                    raise
+                state.pop("merging")
                 state["done"] = "merged"
                 state["merge_sha"] = merged
                 save(path, state)
@@ -697,7 +810,7 @@ def process(p):
             control()
             changes = replacements(ctx, reply["edits"])
             if changes:
-                smoke(head, changes)
+                verify_ui(path, state, p=p, changes=changes)
                 state["new_head"] = commit(p, changes)
                 state["done"] = "fixed"
                 save(path, state)
@@ -728,7 +841,9 @@ def process(p):
 
 def check_pages():
     for pending in ROOT.glob("pages-*.json"):
-        record = json.loads(pending.read_text())
+        record = json.loads(pending.read_text(encoding="utf-8"))
+        if record.get("ui_stop"):
+            continue
         build = api("pages/builds/latest")
         if build["commit"] != record["sha"] or build["status"] == "building":
             if time.time() - pending.stat().st_mtime < 1800:
@@ -736,7 +851,15 @@ def check_pages():
             log("Pages 反映を確認できません "+record["sha"])
         else:
             check(build["status"] == "built", "Pages のビルドに失敗")
-            smoke(record["sha"], public=True)
+            try:
+                verify_ui(pending, record)
+            except Paused:
+                raise
+            except Exception as exc:
+                record["ui_stop"] = type(exc).__name__
+                save(pending, record)
+                log("Pages UI 停止 "+record["sha"]+" "+record["ui_stop"])
+                continue
             log("Pages UI OK "+record["sha"])
         pending.replace(pending.with_suffix(".checked"))
 
