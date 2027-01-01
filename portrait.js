@@ -70,7 +70,14 @@
       }
     }
     layout();
-    wide.addEventListener('change', layout);
+    // document.open() clears window listeners, but a MediaQueryList can
+    // outlive the launch page and must not edit the replacement's styles.
+    let wasWide = wide.matches;
+    window.addEventListener('resize', () => {
+      if (wasWide === wide.matches) return;
+      wasWide = wide.matches;
+      layout();
+    });
     window.addEventListener('load', layout, {once:true});
     document.addEventListener('DOMContentLoaded', layout, {once:true});
 
@@ -93,6 +100,7 @@
         title.textContent = 'スマホを縦向きにしてください';
         notice.append(title, '縦に戻すと、この画面を操作できます。');
         notice.addEventListener('cancel', event => event.preventDefault());
+        notice.addEventListener('close', sync);
         document.body.append(notice);
       }
       document.documentElement.classList.toggle('yoshi-turned', turned);
