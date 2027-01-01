@@ -42,10 +42,11 @@
 
     // Existing breakpoints use viewport width. On a wide screen, keep the
     // same rules as at 430px, without changing height, print or user preferences.
-    const wide = matchMedia('(min-width:431px)');
+    // WebKit updates MediaQueryList.matches after the resize event.
+    const wide = () => innerWidth >= 431;
     const original = new Map();
     function layout() {
-      if (!wide.matches) {
+      if (!wide()) {
         for (const [media, query] of original) media.mediaText = query;
         original.clear();
         return;
@@ -72,10 +73,10 @@
     layout();
     // document.open() clears window listeners, but a MediaQueryList can
     // outlive the launch page and must not edit the replacement's styles.
-    let wasWide = wide.matches;
+    let wasWide = wide();
     window.addEventListener('resize', () => {
-      if (wasWide === wide.matches) return;
-      wasWide = wide.matches;
+      if (wasWide === wide()) return;
+      wasWide = wide();
       layout();
     });
     window.addEventListener('load', layout, {once:true});
