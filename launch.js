@@ -89,6 +89,21 @@ async function launch() {
         return match + ' crossorigin="anonymous" integrity="sha256-' + files[id][file] + '"';
       });
   }
+  // WebKit can size the grid button for one line before the description wraps.
+  // Apply the portrait adjustment only to the verified game document.
+  if (id === 'wars') {
+    html = html.replace(/<\/head>/i, `<style media="screen">
+      #title-screen .title-actions, #new-match-dialog .level-choices {
+        display:flex; flex-direction:column; flex:none;
+      }
+      #title-screen .title-button:not(.minor), #new-match-dialog .level-choices button {
+        display:block; line-height:1.4; overflow-wrap:anywhere;
+      }
+      #title-screen .title-button small, #new-match-dialog .level-choices small {
+        display:block; margin-top:2px;
+      }
+    </style></head>`);
+  }
   // Some verified pages place the title in the body. Anchor to the head instead.
   const end = html.search(/<\/head>|<body\b/i);
   if (end >= 0 && html.slice(0,end).includes('<meta charset')) {
