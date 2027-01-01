@@ -101,6 +101,7 @@ async function launch() {
   document.open();
   document.write(html);
   document.close();
+  window.yoshiPortrait?.();
   // Optional and same-origin even when the tool sets a different base URL.
   import('./visitor-count.js').catch(() => {});
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

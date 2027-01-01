@@ -26,7 +26,7 @@ test('all remaining pages link directly to the unified hub without loading remov
     for (const [, value] of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) {
       const url = new URL(value, 'https://yoshi2026s.github.io/pococha-tools/' + file);
       if (url.origin === 'https://yoshi2026s.github.io') {
-        assert.match(url.pathname, /^\/pococha-tools\/(?:run\/(?:railway|wars)\/|launch\.js$)/, value);
+        assert.match(url.pathname, /^\/pococha-tools\/(?:run\/(?:railway|wars)\/|(?:launch|portrait)\.js$)/, value);
         const asset = url.pathname.slice('/pococha-tools/'.length);
         assert.ok(existsSync(new URL(asset, root)), asset);
       }
