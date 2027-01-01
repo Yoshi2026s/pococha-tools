@@ -27,7 +27,7 @@ for(const id of ['railway','wars']){
  });
  test(id+' renders the unified return link after verifying the original bytes',async()=>{
   const shell=read('run/'+id+'/index.html');
-  assert.ok(shell.includes('href="'+hub+'"')&&shell.includes('launch.js?v=6'));
+  assert.ok(shell.includes('href="'+hub+'"')&&shell.includes('launch.js?v=portrait1'));
   const updated=page.replace(old,hub);
   for(const html of [page,updated]){
    const {output,error}=await run(id,html);
