@@ -27,13 +27,15 @@ for(const id of ['railway','wars']){
  });
  test(id+' renders the unified return link after verifying the original bytes',async()=>{
   const shell=read('run/'+id+'/index.html');
-  assert.ok(shell.includes('href="'+hub+'"')&&shell.includes('launch.js?v=portrait1'));
+  assert.ok(shell.includes('href="'+hub+'"')&&shell.includes('launch.js?v='+(id==='wars'?'portrait2':'portrait1')));
   const updated=page.replace(old,hub);
   for(const html of [page,updated]){
    const {output,error}=await run(id,html);
    assert.equal(error,undefined);
    assert.ok(output.includes('href="'+hub+'"'));
    assert.ok(!output.includes(old));
+   assert.equal(output.includes('#title-screen .title-button'),id==='wars');
+   assert.equal(output.includes('#new-match-dialog .level-choices button'),id==='wars');
    assert.ok(output.includes('<base href="https://yoshi1012-play.freefreelife2000.chatgpt.site/'+id+'/">'));
   }
  });
